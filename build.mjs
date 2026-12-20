@@ -14,7 +14,7 @@ const base = {
   version: pkg.version,
   description: 'Bookmarks, history, command palette and price hints for the Path of Exile 2 trade site.',
   permissions: ['storage'],
-  host_permissions: ['https://www.pathofexile.com/*', 'https://pathofexile2.com/*', 'https://www.pathofexile2.com/*'],
+  host_permissions: ['https://www.pathofexile.com/*', 'https://pathofexile2.com/*', 'https://www.pathofexile2.com/*', 'https://poe.ninja/*'],
   action: { default_title: 'Toggle Divine Forge' },
   content_scripts: [
     {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseTradeUrl, canonicalUrl } from '../src/lib/url';
-import { parsePrice, describeEquivalent, toDivine } from '../src/lib/price';
+import { parsePrice, describeEquivalent } from '../src/lib/price';
+import { parseOverview, normalizeName, isFresh, RATES_TTL_MS } from '../src/lib/rates';
 import { filterEntries } from '../src/lib/palette';
 import {
   addBookmark, addFolder, emptyState, moveBookmark, normalize, recordHistory, removeFolder, HISTORY_LIMIT, DEFAULT_FOLDER,
@@ -36,19 +37,37 @@ describe('parseTradeUrl', () => {
 });
 
 describe('price', () => {
-  const rates = { exaltedPerDivine: 150, chaosPerDivine: 50 };
+  // Shape taken from a live poe.ninja PoE 2 response (values are divine orbs per unit).
+  const payload = {
+    core: { primary: 'divine', items: [{ id: 'divine', name: 'Divine Orb' }, { id: 'exalted', name: 'Exalted Orb' }, { id: 'chaos', name: 'Chaos Orb' }] },
+    items: [{ id: 'exalted', name: 'Exalted Orb' }, { id: 'chaos', name: 'Chaos Orb' }, { id: 'annul', name: 'Orb of Annulment' }],
+    lines: [{ id: 'exalted', primaryValue: 0.003382 }, { id: 'chaos', primaryValue: 0.04486 }, { id: 'annul', primaryValue: 0.2814 }, { id: 'divine', primaryValue: 1 }],
+  };
+  const table = parseOverview(payload, 'Standard', 1000)!;
   it('parses trade site price text', () => {
-    expect(parsePrice('~price 3 Divine Orb')).toEqual({ amount: 3, currency: 'divine' });
-    expect(parsePrice('40 Exalted Orb')).toEqual({ amount: 40, currency: 'exalted' });
-    expect(parsePrice('1.5 divine')).toEqual({ amount: 1.5, currency: 'divine' });
+    expect(parsePrice('~price 3 Divine Orb')).toEqual({ amount: 3, currency: 'Divine Orb' });
+    expect(parsePrice('40 Exalted Orb')).toEqual({ amount: 40, currency: 'Exalted Orb' });
+    expect(parsePrice('1.5 Orb of Annulment')).toEqual({ amount: 1.5, currency: 'Orb of Annulment' });
     expect(parsePrice('no price')).toBeNull();
-    expect(parsePrice('5 Mirror Shard')).toBeNull();
   });
-  it('converts and describes', () => {
-    expect(toDivine({ amount: 75, currency: 'exalted' }, rates)).toBe(0.5);
-    expect(describeEquivalent({ amount: 3, currency: 'divine' }, rates)).toBe('about 450 ex');
-    expect(describeEquivalent({ amount: 300, currency: 'exalted' }, rates)).toBe('about 2 div');
-    expect(describeEquivalent({ amount: 30, currency: 'exalted' }, rates)).toBe('about 30 ex');
+  it('builds a rates table and rejects unexpected payloads', () => {
+    expect(table.divine[normalizeName('Chaos Orb')]).toBe(0.04486);
+    expect(parseOverview({ lines: [], core: { primary: 'chaos' } }, 'x')).toBeNull();
+    expect(parseOverview(null, 'x')).toBeNull();
+    expect(parseOverview({ lines: [{ id: 'chaos', primaryValue: 1 }], items: [{ id: 'chaos', name: 'Chaos Orb' }], core: { primary: 'divine' } }, 'x')).toBeNull();
+  });
+  it('describes equivalents', () => {
+    expect(describeEquivalent({ amount: 3, currency: 'Divine Orb' }, table)).toBe('about 887 ex');
+    expect(describeEquivalent({ amount: 15, currency: 'Chaos Orb' }, table)).toBe('about 0.67 div');
+    expect(describeEquivalent({ amount: 5, currency: 'Chaos Orb' }, table)).toBe('about 66.32 ex');
+    expect(describeEquivalent({ amount: 20, currency: 'Orb of Annulment' }, table)).toBe('about 5.63 div');
+    expect(describeEquivalent({ amount: 40, currency: 'Exalted Orb' }, table)).toBeNull();
+    expect(describeEquivalent({ amount: 2, currency: 'Mystery Orb' }, table)).toBeNull();
+  });
+  it('knows when the cache is stale', () => {
+    expect(isFresh(table, 1000 + RATES_TTL_MS - 1)).toBe(true);
+    expect(isFresh(table, 1000 + RATES_TTL_MS)).toBe(false);
+    expect(isFresh(undefined)).toBe(false);
   });
 });
 

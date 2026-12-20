@@ -17,10 +17,6 @@ export interface HistoryEntry {
   visitedAt: number;
 }
 export interface Settings {
-  /** How many exalted orbs one divine orb is worth. User editable. */
-  exaltedPerDivine: number;
-  /** Same for chaos orbs. */
-  chaosPerDivine: number;
   panelOpen: boolean;
   showPriceHints: boolean;
 }
@@ -38,7 +34,7 @@ export const emptyState = (): State => ({
   folders: [{ id: DEFAULT_FOLDER, name: 'Saved searches' }],
   bookmarks: [],
   history: [],
-  settings: { exaltedPerDivine: 150, chaosPerDivine: 50, panelOpen: true, showPriceHints: true },
+  settings: { panelOpen: true, showPriceHints: true },
 });
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

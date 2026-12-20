@@ -6,8 +6,8 @@ A browser extension for the Path of Exile 2 trade sites: the new `pathofexile2.c
 
 - **Docked side panel** that resizes the page instead of covering it. Bookmarks with folders, search history, settings. Stash tab look.
 - **Command palette** (`Ctrl+K` / `Cmd+K`): search bookmarks, history and actions from the keyboard.
-- **Price hints** on results: "about 450 ex" under a 3 divine listing, using rates you set in Settings.
-- Data stays in your browser (`storage.local`). No servers, no tracking.
+- **Price hints** on results: "about 882 ex" under a 3 divine listing. Rates come from poe.ninja automatically, cached for an hour, no setup.
+- Settings and bookmarks stay in your browser (`storage.local`). The only network call is the hourly rates request to poe.ninja.
 
 ## Not yet verified
 

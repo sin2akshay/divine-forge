@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+// @vitest-environment-options {"url": "https://www.pathofexile.com/trade2/search/poe2/Standard/abc"}
 import { describe, expect, it, vi } from 'vitest';
 
-vi.stubGlobal('chrome', { storage: { local: { get: async () => ({}), set: async () => {} }, onChanged: { addListener: () => {} } }, runtime: { onMessage: { addListener: () => {} } } });
+const table = { league: 'Standard', fetchedAt: Date.now(), divine: { divineorb: 1, exaltedorb: 0.0034 } };
+vi.stubGlobal('chrome', { storage: { local: { get: async () => ({}), set: async () => {} }, onChanged: { addListener: () => {} } }, runtime: { onMessage: { addListener: () => {} }, sendMessage: async () => table } });
 vi.stubGlobal('__VERSION__', 'test');
 
 describe('content script pieces', () => {
@@ -13,7 +15,7 @@ describe('content script pieces', () => {
     await store.init();
     startPriceRows(store);
     await new Promise((r) => setTimeout(r, 400));
-    expect(document.body.textContent).toContain('about 450 ex');
+    expect(document.body.textContent).toContain('about 882 ex');
     expect(document.querySelectorAll('[data-divine-forge-hint]')).toHaveLength(1);
   });
 

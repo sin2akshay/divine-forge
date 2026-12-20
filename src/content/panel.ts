@@ -5,6 +5,7 @@ import {
   removeBookmark, removeFolder, DEFAULT_FOLDER,
 } from '../lib/model';
 import { canonicalUrl, parseTradeUrl } from '../lib/url';
+import { ratesStatus } from './price-rows';
 
 type Tab = 'bookmarks' | 'history' | 'settings';
 const WIDTH = 300;
@@ -94,18 +95,15 @@ export class Panel {
 
   private settings(): HTMLElement {
     const s = this.store.state.settings;
-    const num = (label: string, value: number, apply: (n: number) => void) => {
-      const input = h('input', { type: 'number', min: 1, step: 'any', value });
-      input.addEventListener('change', () => { const n = Number(input.value); if (n > 0) apply(n); });
-      return h('label', { class: 'field' }, label, input);
-    };
     const hints = h('input', { type: 'checkbox', checked: s.showPriceHints });
     hints.addEventListener('change', () => this.store.update((st) => ({ ...st, settings: { ...st.settings, showPriceHints: hints.checked } })));
+    const t = ratesStatus.table;
+    const mins = t ? Math.max(0, Math.round((Date.now() - t.fetchedAt) / 60000)) : 0;
     return h('div', { style: 'display:flex;flex-direction:column;gap:12px' },
-      h('div', { class: 'muted' }, 'Set today\u2019s rates by hand. They only drive the price hints on results.'),
-      num('Exalted orbs per divine', s.exaltedPerDivine, (n) => this.store.update((st) => ({ ...st, settings: { ...st.settings, exaltedPerDivine: n } }))),
-      num('Chaos orbs per divine', s.chaosPerDivine, (n) => this.store.update((st) => ({ ...st, settings: { ...st.settings, chaosPerDivine: n } }))),
       h('label', { class: 'row' }, hints, 'Show price hints on results'),
+      h('div', { class: 'muted' }, t
+        ? `Rates for ${t.league} from poe.ninja, fetched ${mins} min ago. They refresh automatically every hour.`
+        : 'Rates load automatically from poe.ninja when you open a PoE 2 search.'),
       h('div', { class: 'muted' }, `Divine Forge v${__VERSION__}`));
   }
 
