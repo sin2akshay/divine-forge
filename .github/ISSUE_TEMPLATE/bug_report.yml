@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work on the trade site
+labels: [bug]
+body:
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options: [Chrome, Firefox, Edge, Other Chromium]
+    validations:
+      required: true
+  - type: dropdown
+    id: site
+    attributes:
+      label: Trade site
+      options: [pathofexile2.com/trade, pathofexile.com/trade2, pathofexile.com/trade (PoE 1)]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Divine Forge version
+      placeholder: "0.2.0"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: url
+    attributes:
+      label: Example search link
+      description: The address bar URL when it went wrong, if it helps. Do not paste anything private.
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors
+      description: Press F12, open Console, and paste any red lines that mention Divine Forge.
+      render: text

@@ -1,5 +1,15 @@
 # Divine Forge
 
+[![CI](https://github.com/sin2akshay/divine-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/sin2akshay/divine-forge/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/sin2akshay/divine-forge)](https://github.com/sin2akshay/divine-forge/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Chrome](https://img.shields.io/badge/Chrome-supported-brightgreen)
+![Firefox](https://img.shields.io/badge/Firefox-supported-brightgreen)
+
+**A faster, friendlier Path of Exile 2 trade site.** Save searches, jump anywhere with Ctrl+K, see prices in the currency that matters, spot the mods you searched for, and watch several live searches at once.
+
+[Download the latest release](https://github.com/sin2akshay/divine-forge/releases/latest) · [Report a bug](https://github.com/sin2akshay/divine-forge/issues/new/choose) · [Changelog](CHANGELOG.md)
+
 A browser extension for the Path of Exile 2 trade sites: the new `pathofexile2.com/trade` and the older `pathofexile.com/trade2`, plus basic PoE 1 support. Builds for **Chrome and Firefox** from one codebase.
 
 ## Features (v0.2)
@@ -11,6 +21,13 @@ A browser extension for the Path of Exile 2 trade sites: the new `pathofexile2.c
 - **Several live searches at once** (up to 5) from your bookmarks, each with its own alert sound, a desktop notification, and a flashing tab title. Clicking the notification brings the tab forward. Keep the tab open.
 - **Tier picker** on stat filters: pick a tier and the minimum value is filled in. Also adds tier badges to results. This is TierFill's code and data (MIT), see `THIRD_PARTY.md`.
 - Settings and bookmarks stay in your browser (`storage.local`). The only network calls are the hourly rates request to poe.ninja and the live searches you start.
+
+## Install
+
+1. Download `divine-forge-chrome-<version>.zip` or `divine-forge-firefox-<version>.zip` from the [latest release](https://github.com/sin2akshay/divine-forge/releases/latest).
+2. **Chrome / Edge:** unzip it, open `chrome://extensions`, turn on Developer mode, choose Load unpacked, and pick the folder.
+3. **Firefox:** open `about:debugging`, This Firefox, Load Temporary Add-on, and pick the zip. (A permanent install needs Mozilla signing, which is not set up yet.)
+4. Open a PoE 2 trade search. The panel appears on the right; press `Ctrl+K` for the palette.
 
 ## Not yet verified
 
@@ -42,6 +59,14 @@ Load it:
 ## Roadmap
 
 Paste-an-item search, build-based upgrade check, cloud sync, keeping live searches running across tabs, more languages.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Privacy details are in [PRIVACY.md](PRIVACY.md) and security reporting in [SECURITY.md](SECURITY.md).
+
+## Credits
+
+The tier picker and its data come from [TierFill](https://github.com/Sknoww/tierfill) by Sknoww (MIT). Currency rates are from [poe.ninja](https://poe.ninja/). Ideas and lessons from [Better Trading](https://github.com/exile-center/better-trading) and other trade extensions.
 
 ## Licence
 
