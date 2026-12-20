@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Divine Forge</title>
+  <rect x="4" y="4" width="120" height="120" rx="22" fill="#17120e" stroke="#d9a441" stroke-width="4"/>
+  <circle cx="64" cy="38" r="22" fill="#6fa1ee" fill-opacity="0.22"/>
+  <circle cx="64" cy="38" r="15" fill="#bcd7ff"/>
+  <circle cx="64" cy="38" r="9" fill="#5b8fe0"/>
+  <circle cx="59" cy="33" r="3.5" fill="#ffffff"/>
+  <path d="M22 72h76q12 0 16 8l-18 5h-8q-2 10-9 14h6v6h14v8H31v-8h14v-6h6q-7-4-9-14H30q-10-2-8-13z" fill="#d9a441"/>
+  <path d="M22 72h76q10 0 14 5H26q-5-1-4-5z" fill="#f2d58f"/>
+</svg>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 (2026-12-20)
+
+- Folder icons: pick one of 35 PoE 2 currency, item and ascendancy icons for each bookmark folder.
+- New app icon (an anvil with a divine orb), original artwork. `npm run icons` regenerates the PNGs.
+
 ## 0.3.0 (2026-12-20)
 
 - Fuzzy stat search: typing in a stat filter search box adds `~` at the start for you, so the trade site matches loosely. Deleting the `~` keeps it off for that search. On by default, switch off in Settings.

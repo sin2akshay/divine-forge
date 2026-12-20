@@ -21,6 +21,14 @@ input, select { background: #221a13; color: #e6dcc8; border: 1px solid #4a3a26; 
 .row { display: flex; gap: 6px; align-items: center; }
 .row > input { flex: 1; }
 h2 { margin: 6px 0 0; font: 600 11px system-ui, sans-serif; color: #d9a441; text-transform: uppercase; letter-spacing: .08em; }
+.ficon { width: 26px; height: 26px; object-fit: contain; vertical-align: middle; }
+h2 .fbtn { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px dashed transparent; border-radius: 3px; padding: 2px 4px; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+h2 .fbtn:hover { border-color: #6b5535; }
+h2 { display: flex; align-items: center; justify-content: space-between; }
+.picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; padding: 6px; background: #100c09; border: 1px solid #4a3a26; border-radius: 3px; }
+.picker button { background: #221a13; border: 1px solid #4a3a26; border-radius: 3px; padding: 3px; cursor: pointer; }
+.picker button:hover, .picker button[aria-pressed="true"] { border-color: #d9a441; }
+.picker .none { grid-column: 1 / -1; background: none; color: #b5ab98; padding: 4px; }
 .item { display: flex; align-items: center; gap: 4px; padding: 6px 8px; background: #221a13; border: 1px solid #4a3a26; border-radius: 3px; }
 .item a { flex: 1; min-width: 0; color: #f2d58f; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item a:hover { text-decoration: underline; }

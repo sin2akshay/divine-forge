@@ -1,7 +1,7 @@
 // Builds dist/chrome and dist/firefox from the same sources.
 // Only the manifest differs between the two targets.
 import { build, context } from 'esbuild';
-import { mkdir, writeFile, readFile, copyFile } from 'node:fs/promises';
+import { mkdir, writeFile, readFile, copyFile, cp } from 'node:fs/promises';
 import { execSync } from 'node:child_process';
 
 const watch = process.argv.includes('--watch');
@@ -17,6 +17,12 @@ const base = {
   host_permissions: ['https://www.pathofexile.com/*', 'https://pathofexile2.com/*', 'https://www.pathofexile2.com/*', 'https://poe.ninja/*'],
   action: { default_title: 'Toggle Divine Forge' },
   icons: { 16: 'icon-16.png', 48: 'icon-48.png', 128: 'icon-128.png' },
+  web_accessible_resources: [
+    {
+      resources: ['folder-icons/*'],
+      matches: ['https://www.pathofexile.com/*', 'https://pathofexile2.com/*', 'https://www.pathofexile2.com/*'],
+    },
+  ],
   content_scripts: [
     {
       matches: [
@@ -54,6 +60,7 @@ for (const target of Object.keys(manifests)) {
   const out = `dist/${target}`;
   await mkdir(out, { recursive: true });
   for (const n of [16, 48, 128]) await copyFile(`icons/icon-${n}.png`, `${out}/icon-${n}.png`);
+  await cp('assets/folder-icons', `${out}/folder-icons`, { recursive: true });
   await writeFile(`${out}/manifest.json`, JSON.stringify(manifests[target], null, 2));
   const opts = {
     ...common,

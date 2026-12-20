@@ -2,11 +2,13 @@ import { h } from './dom';
 import type { Store } from './app';
 import {
   addBookmark, addFolder, clearHistory, defaultTitle, moveBookmark, recordHistory,
-  removeBookmark, removeFolder, setBookmarkSound, DEFAULT_FOLDER,
+  removeBookmark, removeFolder, setBookmarkSound, setFolderIcon, DEFAULT_FOLDER,
 } from '../lib/model';
 import { canonicalUrl, parseTradeUrl } from '../lib/url';
 import { needsBetterTitle, titleFor } from './titles';
 import { ratesStatus } from './price-rows';
+import { ASCENDANCY_ICONS, ITEM_ICONS, iconLabel } from '../lib/icons';
+import api from '../lib/ext';
 import { MAX_LIVE, type LiveManager } from './live';
 import { SOUNDS, unlockAudio, playSound } from './live-alert';
 
@@ -17,6 +19,7 @@ export class Panel {
   readonly el: HTMLElement;
   private tab: Tab = 'bookmarks';
   private notice = '';
+  private pickerFor: string | null = null;
 
   constructor(private store: Store, private live: LiveManager) {
     this.el = h('aside', { class: 'panel', 'aria-label': 'Divine Forge' });
@@ -66,8 +69,12 @@ export class Panel {
     if (!canBookmark) wrap.append(h('div', { class: 'muted' }, 'Open a trade search to save it.'));
     for (const f of s.folders) {
       const items = s.bookmarks.filter((b) => b.folderId === f.id);
-      wrap.append(h('h2', {}, f.name,
+      wrap.append(h('h2', {},
+        h('button', { class: 'fbtn', 'aria-label': `Change icon of ${f.name}`, 'aria-expanded': this.pickerFor === f.id ? 'true' : 'false',
+          onClick: () => { this.pickerFor = this.pickerFor === f.id ? null : f.id; this.render(); } },
+          f.icon ? this.iconImg(f.icon) : null, f.name),
         f.id !== DEFAULT_FOLDER ? h('button', { class: 'icon', 'aria-label': `Delete folder ${f.name}`, onClick: () => this.store.update((st) => removeFolder(st, f.id)) }, '\u00d7') : null));
+      if (this.pickerFor === f.id) wrap.append(this.iconPicker(f.id, f.icon));
       if (!items.length) wrap.append(h('div', { class: 'muted' }, 'Empty'));
       for (const b of items) {
         const active = canonicalUrl(b.url) === canonicalUrl(here);
@@ -128,6 +135,19 @@ export class Panel {
     this.notice = msg;
     this.render();
     window.setTimeout(() => { this.notice = ''; this.render(); }, 4000);
+  }
+
+  private iconImg(icon: string): HTMLElement {
+    return h('img', { class: 'ficon', src: api.runtime.getURL(`folder-icons/${icon}.png`), alt: iconLabel(icon), loading: 'lazy' });
+  }
+
+  private iconPicker(folderId: string, current: string | undefined): HTMLElement {
+    const pick = (icon: string | undefined) => { this.pickerFor = null; this.store.update((st) => setFolderIcon(st, folderId, icon)); };
+    const group = (ids: readonly string[]) => ids.map((id) =>
+      h('button', { title: iconLabel(id), 'aria-label': iconLabel(id), 'aria-pressed': current === id ? 'true' : 'false', onClick: () => pick(id) }, this.iconImg(id)));
+    return h('div', { class: 'picker', role: 'group', 'aria-label': 'Folder icons' },
+      h('button', { class: 'none', onClick: () => pick(undefined) }, 'No icon'),
+      ...group(ITEM_ICONS), ...group(ASCENDANCY_ICONS));
   }
 
   private history(): HTMLElement {

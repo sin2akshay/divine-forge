@@ -1,5 +1,6 @@
 import { canonicalUrl, parseTradeUrl } from './url';
 import { isEncodedSearchId } from './query';
+import { isFolderIcon } from './icons';
 
 export interface Bookmark {
   id: string;
@@ -13,6 +14,8 @@ export interface Bookmark {
 export interface Folder {
   id: string;
   name: string;
+  /** A key of ALL_ICONS in icons.ts; none means no icon. */
+  icon?: string;
 }
 export interface HistoryEntry {
   url: string;
@@ -78,6 +81,11 @@ export function setBookmarkSound(s: State, id: string, sound: string): State {
 export function moveBookmark(s: State, id: string, folderId: string): State {
   if (!s.folders.some((f) => f.id === folderId)) return s;
   return { ...s, bookmarks: s.bookmarks.map((b) => (b.id === id ? { ...b, folderId } : b)) };
+}
+
+export function setFolderIcon(s: State, id: string, icon: string | undefined): State {
+  if (icon !== undefined && !isFolderIcon(icon)) return s;
+  return { ...s, folders: s.folders.map((f) => (f.id === id ? { ...f, icon } : f)) };
 }
 
 export function addFolder(s: State, name: string): State {

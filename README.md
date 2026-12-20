@@ -12,9 +12,10 @@
 
 A browser extension for the Path of Exile 2 trade sites: the new `pathofexile2.com/trade` and the older `pathofexile.com/trade2`, plus basic PoE 1 support. Builds for **Chrome and Firefox** from one codebase.
 
-## Features (v0.3.0)
+## Features (v0.4.0)
 
 - **Docked side panel** that resizes the page instead of covering it. Bookmarks with folders, search history, live searches, settings. Stash tab look. Searches are named after the item, category and key stats you searched for, even on the new site where the address holds the whole search.
+- **Folder icons**: give each bookmark folder one of 35 Path of Exile 2 currency, item or ascendancy icons. Click the folder name to pick.
 - **Command palette** (`Ctrl+K` / `Cmd+K`): search bookmarks, history and actions from the keyboard.
 - **Price hints** on results: "about 882 ex" under a 3 divine listing. Rates come from poe.ninja automatically, cached for an hour, no setup.
 - **Searched mod highlighting**: mods that match your stat filters are marked on every result.
@@ -67,7 +68,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Privacy details are in [PRIVACY.md](PRIV
 
 ## Credits
 
-The tier picker and its data come from [TierFill](https://github.com/Sknoww/tierfill) by Sknoww (MIT). Currency rates are from [poe.ninja](https://poe.ninja/). Ideas and lessons from [Better Trading](https://github.com/exile-center/better-trading) and other trade extensions.
+The tier picker and its data come from [TierFill](https://github.com/Sknoww/tierfill) by Sknoww (MIT). Currency rates are from [poe.ninja](https://poe.ninja/). Folder icons are Path of Exile artwork (c) Grinding Gear Games, see [THIRD_PARTY.md](THIRD_PARTY.md); the app icon is original. Ideas and lessons from [Better Trading](https://github.com/exile-center/better-trading) and other trade extensions.
 
 ## Licence
 
