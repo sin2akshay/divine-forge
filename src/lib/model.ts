@@ -1,0 +1,113 @@
+import { canonicalUrl, parseTradeUrl } from './url';
+
+export interface Bookmark {
+  id: string;
+  title: string;
+  url: string;
+  folderId: string;
+  createdAt: number;
+}
+export interface Folder {
+  id: string;
+  name: string;
+}
+export interface HistoryEntry {
+  url: string;
+  title: string;
+  visitedAt: number;
+}
+export interface Settings {
+  /** How many exalted orbs one divine orb is worth. User editable. */
+  exaltedPerDivine: number;
+  /** Same for chaos orbs. */
+  chaosPerDivine: number;
+  panelOpen: boolean;
+  showPriceHints: boolean;
+}
+export interface State {
+  folders: Folder[];
+  bookmarks: Bookmark[];
+  history: HistoryEntry[];
+  settings: Settings;
+}
+
+export const HISTORY_LIMIT = 50;
+export const DEFAULT_FOLDER = 'default';
+
+export const emptyState = (): State => ({
+  folders: [{ id: DEFAULT_FOLDER, name: 'Saved searches' }],
+  bookmarks: [],
+  history: [],
+  settings: { exaltedPerDivine: 150, chaosPerDivine: 50, panelOpen: true, showPriceHints: true },
+});
+
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+export function defaultTitle(url: string): string {
+  const loc = parseTradeUrl(url);
+  if (!loc) return url;
+  const kind = url.includes('/exchange/') ? 'Bulk' : 'Search';
+  return `${kind} ${loc.id ?? loc.league} (${loc.league})`;
+}
+
+export function addBookmark(s: State, url: string, title: string, folderId = DEFAULT_FOLDER, now = Date.now()): State {
+  const canon = canonicalUrl(url);
+  if (s.bookmarks.some((b) => canonicalUrl(b.url) === canon && b.folderId === folderId)) return s;
+  const fid = s.folders.some((f) => f.id === folderId) ? folderId : DEFAULT_FOLDER;
+  const bookmark: Bookmark = { id: uid(), title: title.trim() || defaultTitle(url), url, folderId: fid, createdAt: now };
+  return { ...s, bookmarks: [...s.bookmarks, bookmark] };
+}
+
+export function removeBookmark(s: State, id: string): State {
+  return { ...s, bookmarks: s.bookmarks.filter((b) => b.id !== id) };
+}
+
+export function renameBookmark(s: State, id: string, title: string): State {
+  return { ...s, bookmarks: s.bookmarks.map((b) => (b.id === id ? { ...b, title: title.trim() || b.title } : b)) };
+}
+
+export function moveBookmark(s: State, id: string, folderId: string): State {
+  if (!s.folders.some((f) => f.id === folderId)) return s;
+  return { ...s, bookmarks: s.bookmarks.map((b) => (b.id === id ? { ...b, folderId } : b)) };
+}
+
+export function addFolder(s: State, name: string): State {
+  const n = name.trim();
+  if (!n) return s;
+  return { ...s, folders: [...s.folders, { id: uid(), name: n }] };
+}
+
+/** Deleting a folder moves its bookmarks to the default folder. */
+export function removeFolder(s: State, id: string): State {
+  if (id === DEFAULT_FOLDER) return s;
+  return {
+    ...s,
+    folders: s.folders.filter((f) => f.id !== id),
+    bookmarks: s.bookmarks.map((b) => (b.folderId === id ? { ...b, folderId: DEFAULT_FOLDER } : b)),
+  };
+}
+
+export function recordHistory(s: State, url: string, title: string, now = Date.now()): State {
+  if (!parseTradeUrl(url)) return s;
+  const canon = canonicalUrl(url);
+  const rest = s.history.filter((h) => canonicalUrl(h.url) !== canon);
+  const entry: HistoryEntry = { url, title: title || defaultTitle(url), visitedAt: now };
+  return { ...s, history: [entry, ...rest].slice(0, HISTORY_LIMIT) };
+}
+
+export function clearHistory(s: State): State {
+  return { ...s, history: [] };
+}
+
+/** Fills gaps in stored data so older versions keep loading. */
+export function normalize(raw: Partial<State> | undefined): State {
+  const e = emptyState();
+  if (!raw) return e;
+  const folders = raw.folders?.length ? raw.folders : e.folders;
+  return {
+    folders: folders.some((f) => f.id === DEFAULT_FOLDER) ? folders : [...e.folders, ...folders],
+    bookmarks: raw.bookmarks ?? [],
+    history: raw.history ?? [],
+    settings: { ...e.settings, ...raw.settings },
+  };
+}

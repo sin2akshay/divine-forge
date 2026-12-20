@@ -1,0 +1,60 @@
+// Builds dist/chrome and dist/firefox from the same sources.
+// Only the manifest differs between the two targets.
+import { build, context } from 'esbuild';
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { execSync } from 'node:child_process';
+
+const watch = process.argv.includes('--watch');
+const zip = process.argv.includes('--zip');
+const pkg = JSON.parse(await readFile('package.json', 'utf8'));
+
+const base = {
+  manifest_version: 3,
+  name: 'Divine Forge',
+  version: pkg.version,
+  description: 'Bookmarks, history, command palette and price hints for the Path of Exile 2 trade site.',
+  permissions: ['storage'],
+  host_permissions: ['https://www.pathofexile.com/*'],
+  action: { default_title: 'Toggle Divine Forge' },
+  content_scripts: [
+    {
+      matches: ['https://www.pathofexile.com/trade/*', 'https://www.pathofexile.com/trade2/*'],
+      js: ['content.js'],
+      run_at: 'document_idle',
+    },
+  ],
+};
+
+const manifests = {
+  chrome: { ...base, background: { service_worker: 'background.js', type: 'module' } },
+  firefox: {
+    ...base,
+    background: { scripts: ['background.js'] },
+    browser_specific_settings: {
+      gecko: { id: 'divine-forge@sin2akshay.github.io', strict_min_version: '115.0' },
+    },
+  },
+};
+
+const common = {
+  bundle: true,
+  target: 'es2022',
+  sourcemap: false,
+  logLevel: 'info',
+  define: { __VERSION__: JSON.stringify(pkg.version) },
+};
+
+for (const target of Object.keys(manifests)) {
+  const out = `dist/${target}`;
+  await mkdir(out, { recursive: true });
+  await writeFile(`${out}/manifest.json`, JSON.stringify(manifests[target], null, 2));
+  const opts = {
+    ...common,
+    entryPoints: { content: 'src/content/index.ts', background: 'src/background.ts' },
+    outdir: out,
+    format: 'iife',
+  };
+  if (watch) await (await context(opts)).watch();
+  else await build(opts);
+  if (zip) execSync(`cd ${out} && zip -qr ../divine-forge-${target}-${pkg.version}.zip .`);
+}

@@ -1,0 +1,45 @@
+export type Game = 'poe1' | 'poe2';
+
+export interface TradeLocation {
+  game: Game;
+  league: string;
+  /** Search id; absent on the bare league page. */
+  id?: string;
+  /** "live" when the URL ends in /live. */
+  live: boolean;
+}
+
+/**
+ * Parses trade site URLs such as
+ *   https://www.pathofexile.com/trade2/search/poe2/Standard/abc123
+ *   https://www.pathofexile.com/trade/search/Standard/abc123/live
+ *   https://www.pathofexile.com/trade2/exchange/poe2/Standard/xyz
+ */
+export function parseTradeUrl(raw: string): TradeLocation | null {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (u.hostname !== 'www.pathofexile.com') return null;
+  const parts = u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  const root = parts[0];
+  if (root !== 'trade' && root !== 'trade2') return null;
+  const game: Game = root === 'trade2' ? 'poe2' : 'poe1';
+  const kind = parts[1];
+  if (kind !== 'search' && kind !== 'exchange') return null;
+  // trade2 includes the realm segment ("poe2") before the league.
+  const rest = parts.slice(2);
+  if (game === 'poe2' && rest[0] === 'poe2') rest.shift();
+  const league = rest[0];
+  if (!league) return null;
+  const id = rest[1] && rest[1] !== 'live' ? rest[1] : undefined;
+  return { game, league, id, live: rest[rest.length - 1] === 'live' };
+}
+
+/** Same search regardless of query string, hash or trailing slash. */
+export function canonicalUrl(raw: string): string {
+  const u = new URL(raw);
+  return `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
+}
