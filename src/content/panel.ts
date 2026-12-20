@@ -147,7 +147,7 @@ export class Panel {
     const s = this.store.state.settings;
     const hints = h('input', { type: 'checkbox', checked: s.showPriceHints });
     hints.addEventListener('change', () => this.store.update((st) => ({ ...st, settings: { ...st.settings, showPriceHints: hints.checked } })));
-    const toggle = (label: string, key: 'highlightMods' | 'tierPicker' | 'muteAlerts', note?: string) => {
+    const toggle = (label: string, key: 'highlightMods' | 'tierPicker' | 'fuzzyStats' | 'muteAlerts', note?: string) => {
       const box = h('input', { type: 'checkbox', checked: s[key] });
       box.addEventListener('change', () => this.store.update((st) => ({ ...st, settings: { ...st.settings, [key]: box.checked } })));
       return h('label', { class: 'row' }, box, label, note ? h('small', { class: 'muted' }, note) : null);
@@ -158,6 +158,7 @@ export class Panel {
       h('label', { class: 'row' }, hints, 'Show price hints on results'),
       toggle('Highlight searched mods', 'highlightMods'),
       toggle('Tier picker on stat filters', 'tierPicker', '(reload to apply)'),
+      toggle('Fuzzy stat search (adds ~)', 'fuzzyStats'),
       toggle('Mute live search sounds', 'muteAlerts'),
       h('div', { class: 'muted' }, t
         ? `Rates for ${t.league} from poe.ninja, fetched ${mins} min ago. They refresh automatically every hour.`

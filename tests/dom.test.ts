@@ -49,4 +49,30 @@ describe('content script pieces', () => {
     expect(document.getElementById('b')!.classList.contains('df-hit')).toBe(false); // filter is disabled
     expect(document.getElementById('c')!.classList.contains('df-hit')).toBe(false);
   });
+
+  it('adds ~ to stat filter searches', async () => {
+    const { Store } = await import('../src/content/app');
+    const { startFuzzyStats } = await import('../src/content/fuzzy');
+    document.body.innerHTML = '<div class="filter-select-mutate"><input class="multiselect__input" placeholder="+ Add Stat Filter"></div><input class="multiselect__input" id="other" placeholder="Search Items...">';
+    const store = new Store();
+    await store.init();
+    startFuzzyStats(store);
+    const box = document.querySelector<HTMLInputElement>('.filter-select-mutate input')!;
+    const type = (el: HTMLInputElement, value: string, inputType = 'insertText') => {
+      el.value = value;
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType }));
+    };
+    type(box, 'c');
+    expect(box.value).toBe('~c');
+    type(box, '~cold');
+    expect(box.value).toBe('~cold'); // no double tilde
+    type(box, 'cold', 'deleteContentBackward');
+    expect(box.value).toBe('cold'); // deleting the tilde is respected
+    const other = document.getElementById('other') as HTMLInputElement;
+    type(other, 'bow');
+    expect(other.value).toBe('bow'); // only stat boxes
+    store.update((s) => ({ ...s, settings: { ...s.settings, fuzzyStats: false } }));
+    type(box, 'fire');
+    expect(box.value).toBe('fire');
+  });
 });

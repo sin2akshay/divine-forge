@@ -4,6 +4,7 @@ import { Panel } from './panel';
 import { CommandPalette } from './palette';
 import { startPriceRows } from './price-rows';
 import { startHighlight } from './highlight';
+import { startFuzzyStats } from './fuzzy';
 import { LiveManager } from './live';
 import { flashTitle, notifyDesktop, playSound } from './live-alert';
 import { startTierFill } from '../vendor/tierfill/content/index.mjs';
@@ -87,6 +88,7 @@ async function main(): Promise<void> {
   void panel.relabel();
   startPriceRows(store);
   startHighlight(store);
+  startFuzzyStats(store);
   if (store.state.settings.tierPicker) startTierFill();
 }
 

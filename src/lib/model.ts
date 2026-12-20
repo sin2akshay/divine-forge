@@ -24,6 +24,7 @@ export interface Settings {
   showPriceHints: boolean;
   highlightMods: boolean;
   tierPicker: boolean;
+  fuzzyStats: boolean;
   muteAlerts: boolean;
 }
 export interface State {
@@ -40,7 +41,7 @@ export const emptyState = (): State => ({
   folders: [{ id: DEFAULT_FOLDER, name: 'Saved searches' }],
   bookmarks: [],
   history: [],
-  settings: { panelOpen: true, showPriceHints: true, highlightMods: true, tierPicker: true, muteAlerts: false },
+  settings: { panelOpen: true, showPriceHints: true, highlightMods: true, tierPicker: true, fuzzyStats: true, muteAlerts: false },
 });
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

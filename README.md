@@ -12,13 +12,14 @@
 
 A browser extension for the Path of Exile 2 trade sites: the new `pathofexile2.com/trade` and the older `pathofexile.com/trade2`, plus basic PoE 1 support. Builds for **Chrome and Firefox** from one codebase.
 
-## Features (v0.2.1)
+## Features (v0.3.0)
 
 - **Docked side panel** that resizes the page instead of covering it. Bookmarks with folders, search history, live searches, settings. Stash tab look. Searches are named after the item, category and key stats you searched for, even on the new site where the address holds the whole search.
 - **Command palette** (`Ctrl+K` / `Cmd+K`): search bookmarks, history and actions from the keyboard.
 - **Price hints** on results: "about 882 ex" under a 3 divine listing. Rates come from poe.ninja automatically, cached for an hour, no setup.
 - **Searched mod highlighting**: mods that match your stat filters are marked on every result.
 - **Several live searches at once** (up to 5) from your bookmarks, each with its own alert sound, a desktop notification, and a flashing tab title. Clicking the notification brings the tab forward. Keep the tab open.
+- **Fuzzy stat search**: typing in a stat filter box adds `~` for you, so "cold res" finds "+#% to Cold Resistance". Toggle in Settings.
 - **Tier picker** on stat filters: pick a tier and the minimum value is filled in. Also adds tier badges to results. This is TierFill's code and data (MIT), see `THIRD_PARTY.md`.
 - Settings and bookmarks stay in your browser (`storage.local`). The only network calls are the hourly rates request to poe.ninja and the live searches you start.
 
