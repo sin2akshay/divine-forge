@@ -19,6 +19,12 @@ describe('parseTradeUrl', () => {
     expect(parseTradeUrl('https://www.pathofexile.com/trade2/search/poe2/Standard')?.id).toBeUndefined();
     expect(parseTradeUrl('https://www.pathofexile.com/trade2/exchange/poe2/Standard/q1')?.id).toBe('q1');
   });
+  it('reads the new pathofexile2.com trade site', () => {
+    expect(parseTradeUrl('https://pathofexile2.com/trade/search/Standard/abc')).toEqual({ game: 'poe2', league: 'Standard', id: 'abc', live: false });
+    expect(parseTradeUrl('https://www.pathofexile2.com/trade/search/poe2/Standard/abc/live')?.live).toBe(true);
+    expect(parseTradeUrl('https://pathofexile2.com/trade/exchange/Standard/q')?.id).toBe('q');
+    expect(parseTradeUrl('https://pathofexile2.com/trade2/search/Standard/abc')).toBeNull();
+  });
   it('rejects other sites and pages', () => {
     expect(parseTradeUrl('https://example.com/trade2/search/poe2/Standard/a')).toBeNull();
     expect(parseTradeUrl('https://www.pathofexile.com/forum')).toBeNull();

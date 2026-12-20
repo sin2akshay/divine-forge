@@ -1,6 +1,6 @@
 # Divine Forge
 
-A browser extension for the Path of Exile 2 trade site (`pathofexile.com/trade2`, with basic PoE 1 support). Builds for **Chrome and Firefox** from one codebase.
+A browser extension for the Path of Exile 2 trade sites: the new `pathofexile2.com/trade` and the older `pathofexile.com/trade2`, plus basic PoE 1 support. Builds for **Chrome and Firefox** from one codebase.
 
 ## Features (v0.1)
 

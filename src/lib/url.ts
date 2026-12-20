@@ -10,7 +10,10 @@ export interface TradeLocation {
 }
 
 /**
- * Parses trade site URLs such as
+ * Parses trade site URLs of both PoE 2 trade sites and the PoE 1 one:
+ *   https://pathofexile2.com/trade/search/...        (new PoE 2 site)
+ *   https://www.pathofexile.com/trade2/search/...    (old PoE 2 site)
+ * For example
  *   https://www.pathofexile.com/trade2/search/poe2/Standard/abc123
  *   https://www.pathofexile.com/trade/search/Standard/abc123/live
  *   https://www.pathofexile.com/trade2/exchange/poe2/Standard/xyz
@@ -22,14 +25,17 @@ export function parseTradeUrl(raw: string): TradeLocation | null {
   } catch {
     return null;
   }
-  if (u.hostname !== 'www.pathofexile.com') return null;
+  const host = u.hostname.replace(/^www\./, '');
   const parts = u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
   const root = parts[0];
-  if (root !== 'trade' && root !== 'trade2') return null;
-  const game: Game = root === 'trade2' ? 'poe2' : 'poe1';
+  let game: Game;
+  if (host === 'pathofexile.com' && root === 'trade2') game = 'poe2'; // old PoE 2 trade site
+  else if (host === 'pathofexile.com' && root === 'trade') game = 'poe1';
+  else if (host === 'pathofexile2.com' && root === 'trade') game = 'poe2'; // new PoE 2 trade site
+  else return null;
   const kind = parts[1];
   if (kind !== 'search' && kind !== 'exchange') return null;
-  // trade2 includes the realm segment ("poe2") before the league.
+  // PoE 2 urls may carry a realm segment ("poe2") before the league.
   const rest = parts.slice(2);
   if (game === 'poe2' && rest[0] === 'poe2') rest.shift();
   const league = rest[0];
