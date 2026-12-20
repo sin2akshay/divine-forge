@@ -1,4 +1,5 @@
 import { parseTradeUrl } from './url';
+import { isEncodedSearchId } from './query';
 
 export interface LiveTarget {
   /** WebSocket address of the live feed. */
@@ -13,18 +14,27 @@ export interface LiveTarget {
  * Shapes follow the trade site's API: /api/trade2/live/poe2/<league>/<id> and /api/trade2/fetch/<ids>?query=<id>.
  * These are not documented by GGG, so they are kept in this one function.
  */
-export function liveTarget(searchUrl: string): LiveTarget | null {
+export function liveTarget(searchUrl: string, resolvedId?: string): LiveTarget | null {
   const loc = parseTradeUrl(searchUrl);
   if (!loc?.id || searchUrl.includes('/exchange/')) return null;
+  // An encoded search has no live feed of its own: it needs a stored search id first (see needsSearchId).
+  const id = resolvedId ?? (isEncodedSearchId(loc.id) ? undefined : loc.id);
+  if (!id) return null;
   const u = new URL(searchUrl);
   const league = encodeURIComponent(loc.league);
   const api = loc.game === 'poe2' ? 'trade2' : 'trade';
   const realm = loc.game === 'poe2' ? 'poe2/' : '';
   return {
-    socketUrl: `wss://${u.host}/api/${api}/live/${realm}${league}/${loc.id}`,
+    socketUrl: `wss://${u.host}/api/${api}/live/${realm}${league}/${id}`,
     fetchBase: `${u.origin}/api/${api}/fetch/`,
-    searchId: loc.id,
+    searchId: id,
   };
+}
+
+/** True for urls that carry the whole search (new trade site) instead of a short stored id. */
+export function needsSearchId(searchUrl: string): boolean {
+  const loc = parseTradeUrl(searchUrl);
+  return !!loc?.id && isEncodedSearchId(loc.id) && !searchUrl.includes('/exchange/');
 }
 
 /** Live messages look like {"new":["id1","id2"]}, plus {"auth":true} on connect. Anything else is ignored. */

@@ -5,6 +5,7 @@ import {
   removeBookmark, removeFolder, setBookmarkSound, DEFAULT_FOLDER,
 } from '../lib/model';
 import { canonicalUrl, parseTradeUrl } from '../lib/url';
+import { needsBetterTitle, titleFor } from './titles';
 import { ratesStatus } from './price-rows';
 import { MAX_LIVE, type LiveManager } from './live';
 import { SOUNDS, unlockAudio, playSound } from './live-alert';
@@ -55,9 +56,10 @@ export class Panel {
     const here = location.href;
     const canBookmark = !!parseTradeUrl(here);
     const title = h('input', { type: 'text', placeholder: defaultTitle(here), 'aria-label': 'Bookmark title' });
+    if (canBookmark) void titleFor(here).then((t) => { title.placeholder = t; });
     const save = h('button', {
       class: 'btn', disabled: !canBookmark,
-      onClick: () => this.store.update((st) => addBookmark(st, here, title.value)),
+      onClick: async () => { const t = title.value.trim() || (await titleFor(here)); this.store.update((st) => addBookmark(st, here, t)); },
     }, 'Save');
     const wrap = h('div', { style: 'display:flex;flex-direction:column;gap:10px' },
       h('div', { class: 'row' }, title, save));
@@ -113,10 +115,11 @@ export class Panel {
     return wrap;
   }
 
-  private toggleLive(id: string, url: string): void {
+  private async toggleLive(id: string, url: string): Promise<void> {
     unlockAudio(); // sound needs a click first
     if (this.live.get(id)) { this.live.stop(id); return; }
-    const r = this.live.start(id, url);
+    const r = await this.live.start(id, url);
+    if (r === 'failed') this.flash('Could not start this live search. Open it once in the trade site and try again.');
     if (r === 'limit') this.flash(`You can run ${MAX_LIVE} live searches at once.`);
     else if (r === 'unsupported') this.flash('This bookmark is not a live-capable search.');
   }
@@ -163,9 +166,28 @@ export class Panel {
   }
 
   /** Called on every URL change so the history stays current. */
-  recordVisit(): void {
-    if (!parseTradeUrl(location.href)) return;
-    this.store.update((s) => recordHistory(s, location.href, defaultTitle(location.href)));
+  async recordVisit(): Promise<void> {
+    const url = location.href;
+    if (!parseTradeUrl(url)) return;
+    const title = await titleFor(url);
+    this.store.update((s) => recordHistory(s, url, title));
+  }
+
+  /** Gives entries saved with an unreadable label (an encoded search) a proper one. */
+  async relabel(): Promise<void> {
+    const s = this.store.state;
+    const urls = [...new Set([...s.history.map((h) => h.url), ...s.bookmarks.map((b) => b.url)])];
+    const titles = new Map<string, string>();
+    for (const url of urls) {
+      const raw = [...s.history, ...s.bookmarks].find((x) => x.url === url)!.title;
+      if (needsBetterTitle(raw)) titles.set(url, await titleFor(url));
+    }
+    if (!titles.size) return;
+    this.store.update((st) => ({
+      ...st,
+      history: st.history.map((e) => (titles.has(e.url) && needsBetterTitle(e.title) ? { ...e, title: titles.get(e.url)! } : e)),
+      bookmarks: st.bookmarks.map((b) => (titles.has(b.url) && needsBetterTitle(b.title) ? { ...b, title: titles.get(b.url)! } : b)),
+    }));
   }
 }
 

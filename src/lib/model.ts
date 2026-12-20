@@ -1,4 +1,5 @@
 import { canonicalUrl, parseTradeUrl } from './url';
+import { isEncodedSearchId } from './query';
 
 export interface Bookmark {
   id: string;
@@ -48,7 +49,9 @@ export function defaultTitle(url: string): string {
   const loc = parseTradeUrl(url);
   if (!loc) return url;
   const kind = url.includes('/exchange/') ? 'Bulk' : 'Search';
-  return `${kind} ${loc.id ?? loc.league} (${loc.league})`;
+  // Encoded ids are long unreadable text; a placeholder is shown until the real label is worked out.
+  const id = loc.id && !isEncodedSearchId(loc.id) ? loc.id : undefined;
+  return `${kind} ${id ?? 'in'} (${loc.league})`.replace('Search in (', 'Search (').replace('Bulk in (', 'Bulk (');
 }
 
 export function addBookmark(s: State, url: string, title: string, folderId = DEFAULT_FOLDER, now = Date.now()): State {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 (2026-12-20)
+
+- History and bookmarks now show readable names such as "Gale Strike Longbow, +# to Level of all Skills (Standard)" instead of the long encoded text the new trade site puts in the address. Entries saved earlier are renamed automatically.
+- Live search works for these encoded searches: Divine Forge creates a stored search first, the way the site does.
+
 ## 0.2.0 (2026-12-20)
 
 - Searched mod highlighting on results.

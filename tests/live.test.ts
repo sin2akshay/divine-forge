@@ -76,9 +76,9 @@ describe('LiveManager', () => {
 
   it('runs several searches and alerts with item details', async () => {
     const { m, alerts } = setup();
-    expect(m.start('a', POE2)).toBe('started');
-    expect(m.start('b', POE2.replace('abc123', 'def456'))).toBe('started');
-    expect(m.start('a', POE2)).toBe('running');
+    expect(await m.start('a', POE2)).toBe('started');
+    expect(await m.start('b', POE2.replace('abc123', 'def456'))).toBe('started');
+    expect(await m.start('a', POE2)).toBe('running');
     expect(FakeSocket.all).toHaveLength(2);
     FakeSocket.all[0]!.onopen!();
     expect(m.get('a')!.status).toBe('live');
@@ -87,15 +87,29 @@ describe('LiveManager', () => {
     expect(alerts[0]).toMatchObject({ bookmarkId: 'a', text: 'Bow, 1 divine' });
     expect(m.get('a')!.hits).toBe(1);
   });
-  it('limits concurrent searches and rejects unsupported urls', () => {
+  it('limits concurrent searches and rejects unsupported urls', async () => {
     const { m } = setup();
-    for (let i = 0; i < 5; i++) m.start(`s${i}`, POE2.replace('abc123', `id${i}`));
-    expect(m.start('extra', POE2.replace('abc123', 'idx'))).toBe('limit');
-    expect(m.start('ex', 'https://www.pathofexile.com/trade2/exchange/poe2/Standard/x')).toBe('unsupported');
+    for (let i = 0; i < 5; i++) await m.start(`s${i}`, POE2.replace('abc123', `id${i}`));
+    expect(await m.start('extra', POE2.replace('abc123', 'idx'))).toBe('limit');
+    expect(await m.start('ex', 'https://www.pathofexile.com/trade2/exchange/poe2/Standard/x')).toBe('unsupported');
   });
-  it('reconnects after a drop and stops cleanly', () => {
+  it('creates a stored search for encoded urls before going live', async () => {
+    const { m } = setup();
+    const encoded = 'https://pathofexile2.com/trade/search/Standard/H4sIAAAAAAAAA6tWSs1NzMwBAAAA';
+    const m2 = new LiveManager({
+      WebSocketCtor: FakeSocket as unknown as typeof WebSocket, fetchJson: async () => ({}), onAlert: () => {}, onChange: () => {},
+      resolveSearchId: async () => 'short99',
+    });
+    expect(await m2.start('e', encoded)).toBe('started');
+    expect(FakeSocket.all.at(-1)!.url).toBe('wss://pathofexile2.com/api/trade2/live/poe2/Standard/short99');
+    const m3 = new LiveManager({ WebSocketCtor: FakeSocket as unknown as typeof WebSocket, fetchJson: async () => ({}), onAlert: () => {}, onChange: () => {}, resolveSearchId: async () => null });
+    expect(await m3.start('f', encoded)).toBe('failed');
+    expect(m3.get('f')).toBeNull();
+    expect(await m.start('g', encoded)).toBe('unsupported');
+  });
+  it('reconnects after a drop and stops cleanly', async () => {
     const { m, timers } = setup();
-    m.start('a', POE2);
+    await m.start('a', POE2);
     FakeSocket.all[0]!.onclose!();
     expect(m.get('a')!.status).toBe('error');
     timers.shift()!();

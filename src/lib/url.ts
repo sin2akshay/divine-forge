@@ -40,7 +40,7 @@ export function parseTradeUrl(raw: string): TradeLocation | null {
   if (game === 'poe2' && rest[0] === 'poe2') rest.shift();
   const league = rest[0];
   if (!league) return null;
-  const id = rest[1] && rest[1] !== 'live' ? rest[1] : undefined;
+  const id = (rest[1] && rest[1] !== 'live' ? rest[1] : undefined) ?? u.searchParams.get('q') ?? undefined;
   return { game, league, id, live: rest[rest.length - 1] === 'live' };
 }
 

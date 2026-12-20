@@ -1,6 +1,6 @@
 {
   "name": "divine-forge",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Divine Forge: a trade-site companion for Path of Exile 2 (Chrome and Firefox).",
   "type": "module",
@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "@types/chrome": "^0.0.268",
+    "@types/node": "^22.20.8",
     "esbuild": "^0.24.0",
     "jsdom": "^25.0.1",
     "typescript": "^5.6.0",

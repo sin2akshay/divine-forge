@@ -1,4 +1,4 @@
-import { describeFetch, liveTarget, parseLiveMessage } from '../lib/live';
+import { describeFetch, liveTarget, needsSearchId, parseLiveMessage } from '../lib/live';
 
 export type LiveStatus = 'connecting' | 'live' | 'error';
 
@@ -11,6 +11,8 @@ export interface LiveEvent {
 export interface LiveDeps {
   WebSocketCtor: typeof WebSocket;
   fetchJson: (url: string) => Promise<unknown>;
+  /** Turns an encoded search url into a stored search id the live feed accepts. */
+  resolveSearchId?: (url: string) => Promise<string | null>;
   onAlert: (e: LiveEvent) => void;
   onChange: () => void;
   setTimer?: (fn: () => void, ms: number) => number;
@@ -20,6 +22,7 @@ export interface LiveDeps {
 interface Session {
   id: string;
   url: string;
+  searchId?: string;
   ws: WebSocket | null;
   status: LiveStatus;
   hits: number;
@@ -48,12 +51,22 @@ export class LiveManager {
     return s ? { status: s.status, hits: s.hits } : null;
   }
 
-  start(id: string, url: string): 'started' | 'limit' | 'unsupported' | 'running' {
+  async start(id: string, url: string): Promise<'started' | 'limit' | 'unsupported' | 'running' | 'failed'> {
     if (this.sessions.has(id)) return 'running';
-    if (!liveTarget(url)) return 'unsupported';
+    const encoded = needsSearchId(url);
+    if (!encoded && !liveTarget(url)) return 'unsupported';
+    if (encoded && !this.deps.resolveSearchId) return 'unsupported';
     if (this.sessions.size >= MAX_LIVE) return 'limit';
     const s: Session = { id, url, ws: null, status: 'connecting', hits: 0, attempts: 0, stopped: false };
-    this.sessions.set(id, s);
+    this.sessions.set(id, s); // reserve the slot while the search id is being created
+    this.deps.onChange();
+    if (encoded) {
+      let sid: string | null = null;
+      try { sid = (await this.deps.resolveSearchId!(url)) ?? null; } catch { sid = null; }
+      if (s.stopped) return 'running';
+      if (!sid) { this.sessions.delete(id); this.deps.onChange(); return 'failed'; }
+      s.searchId = sid;
+    }
     this.connect(s);
     return 'started';
   }
@@ -81,7 +94,7 @@ export class LiveManager {
   }
 
   private connect(s: Session): void {
-    const target = liveTarget(s.url)!;
+    const target = liveTarget(s.url, s.searchId)!;
     const ws = new this.deps.WebSocketCtor(target.socketUrl);
     s.ws = ws;
     s.status = 'connecting';
@@ -112,7 +125,7 @@ export class LiveManager {
         s.hits += ids.length;
         let text = `${ids.length} new item${ids.length > 1 ? 's' : ''}`;
         try {
-          const target = liveTarget(s.url)!;
+          const target = liveTarget(s.url, s.searchId)!;
           const payload = await this.deps.fetchJson(`${target.fetchBase}${ids.slice(0, 10).join(',')}?query=${target.searchId}`);
           text = describeFetch(payload) ?? text;
         } catch {
