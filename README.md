@@ -24,13 +24,20 @@ npm run build        # dist/chrome and dist/firefox
 npm run dev          # rebuild on change
 npm test             # unit tests
 npm run typecheck
-npm run package      # zip files for the stores
+npm run package      # dist/divine-forge-chrome-<version>.zip and dist/divine-forge-firefox-<version>.zip
 ```
 
 Load it:
 
 - **Chrome:** `chrome://extensions`, turn on Developer mode, Load unpacked, pick `dist/chrome`.
 - **Firefox:** `about:debugging`, This Firefox, Load Temporary Add-on, pick `dist/firefox/manifest.json`.
+
+## Builds and releases (GitHub Actions)
+
+- Every push and pull request runs typecheck, tests and the build, then uploads the Chrome and Firefox zips as run artifacts (Actions tab, open a run, Artifacts).
+- When `version` in `package.json` changes on `main`, the workflow also creates a GitHub Release `v<version>` with both zips and generated notes. To ship a new version, bump `version` and merge.
+- Store publishing (Chrome Web Store, Firefox Add-ons) is manual for now.
+- Install a release zip: Chrome needs it unzipped and loaded as unpacked. Firefox loads it as a temporary add-on until it is signed through Firefox Add-ons.
 
 ## Roadmap
 
