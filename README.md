@@ -36,7 +36,6 @@ Load it:
 
 - Every push and pull request runs typecheck, tests and the build, then uploads the Chrome and Firefox zips as run artifacts (Actions tab, open a run, Artifacts).
 - When `version` in `package.json` changes on `main`, the workflow also creates a GitHub Release `v<version>` with both zips and generated notes. To ship a new version, bump `version` and merge.
-- This repository uses git's SHA-256 object format, so the workflow checks out the code with plain git instead of `actions/checkout`. If the repository is ever recreated in the normal SHA-1 format, switch back to `actions/checkout@v4`.
 - Store publishing (Chrome Web Store, Firefox Add-ons) is manual for now.
 - Install a release zip: Chrome needs it unzipped and loaded as unpacked. Firefox loads it as a temporary add-on until it is signed through Firefox Add-ons.
 
