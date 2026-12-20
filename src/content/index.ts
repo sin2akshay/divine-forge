@@ -3,6 +3,10 @@ import { Store } from './app';
 import { Panel } from './panel';
 import { CommandPalette } from './palette';
 import { startPriceRows } from './price-rows';
+import { startHighlight } from './highlight';
+import { LiveManager } from './live';
+import { flashTitle, notifyDesktop, playSound } from './live-alert';
+import { startTierFill } from '../vendor/tierfill/content/index.mjs';
 import { THEME } from './theme';
 import { addBookmark, defaultTitle } from '../lib/model';
 import { h } from './dom';
@@ -13,7 +17,19 @@ async function main(): Promise<void> {
   const store = new Store();
   await store.init();
 
-  const panel = new Panel(store);
+  const live = new LiveManager({
+    WebSocketCtor: WebSocket,
+    fetchJson: async (url) => (await fetch(url, { credentials: 'include' })).json(),
+    onChange: () => panel.refreshLive(),
+    onAlert: ({ bookmarkId, text }) => {
+      const b = store.state.bookmarks.find((x) => x.id === bookmarkId);
+      const title = b?.title ?? 'Live search';
+      if (!store.state.settings.muteAlerts) playSound(b?.sound ?? 'bell');
+      notifyDesktop(title, text);
+      flashTitle(`${title}: ${text}`);
+    },
+  });
+  const panel: Panel = new Panel(store, live);
   const palette = new CommandPalette(store, [
     { kind: 'action', title: 'Toggle side panel', hint: 'action', run: () => panel.toggle() },
     {
@@ -50,6 +66,8 @@ async function main(): Promise<void> {
   check();
 
   startPriceRows(store);
+  startHighlight(store);
+  if (store.state.settings.tierPicker) startTierFill();
 }
 
 void main();

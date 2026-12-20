@@ -22,10 +22,31 @@ describe('content script pieces', () => {
   it('renders the panel and saves a bookmark', async () => {
     const { Store } = await import('../src/content/app');
     const { Panel } = await import('../src/content/panel');
+    const { LiveManager } = await import('../src/content/live');
     const store = new Store();
     await store.init();
-    const panel = new Panel(store);
+    const panel = new Panel(store, new LiveManager({ WebSocketCtor: WebSocket, fetchJson: async () => ({}), onAlert: () => {}, onChange: () => {} }));
     expect(panel.el.textContent).toContain('Divine Forge');
     expect(panel.el.textContent).toContain('Saved searches');
+  });
+
+  it('highlights the mods you searched for', async () => {
+    const { Store } = await import('../src/content/app');
+    const { startHighlight } = await import('../src/content/highlight');
+    document.body.innerHTML = `
+      <div class="filter-group"><input class="multiselect__input" placeholder="+ Add Stat Filter">
+        <div class="filter full-span"><div class="filter-title">explicit Adds # to # Physical Damage to Attacks</div></div>
+        <div class="filter full-span disabled"><div class="filter-title">explicit +#% to Fire Resistance</div></div></div>
+      <div class="results"><div class="row">
+        <div class="item-mod--explicit" id="a">Adds 12 to 30 Physical Damage to Attacks</div>
+        <div class="item-mod--explicit" id="b">+30% to Fire Resistance</div>
+        <div class="item-mod--explicit" id="c">+5 to Strength</div></div></div>`;
+    const store = new Store();
+    await store.init();
+    startHighlight(store);
+    await new Promise((r) => setTimeout(r, 400));
+    expect(document.getElementById('a')!.classList.contains('df-hit')).toBe(true);
+    expect(document.getElementById('b')!.classList.contains('df-hit')).toBe(false); // filter is disabled
+    expect(document.getElementById('c')!.classList.contains('df-hit')).toBe(false);
   });
 });

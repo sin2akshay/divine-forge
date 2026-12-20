@@ -6,6 +6,8 @@ export interface Bookmark {
   url: string;
   folderId: string;
   createdAt: number;
+  /** Alert sound for live search: a key of SOUNDS in live-alert.ts. */
+  sound?: string;
 }
 export interface Folder {
   id: string;
@@ -19,6 +21,9 @@ export interface HistoryEntry {
 export interface Settings {
   panelOpen: boolean;
   showPriceHints: boolean;
+  highlightMods: boolean;
+  tierPicker: boolean;
+  muteAlerts: boolean;
 }
 export interface State {
   folders: Folder[];
@@ -34,7 +39,7 @@ export const emptyState = (): State => ({
   folders: [{ id: DEFAULT_FOLDER, name: 'Saved searches' }],
   bookmarks: [],
   history: [],
-  settings: { panelOpen: true, showPriceHints: true },
+  settings: { panelOpen: true, showPriceHints: true, highlightMods: true, tierPicker: true, muteAlerts: false },
 });
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -60,6 +65,10 @@ export function removeBookmark(s: State, id: string): State {
 
 export function renameBookmark(s: State, id: string, title: string): State {
   return { ...s, bookmarks: s.bookmarks.map((b) => (b.id === id ? { ...b, title: title.trim() || b.title } : b)) };
+}
+
+export function setBookmarkSound(s: State, id: string, sound: string): State {
+  return { ...s, bookmarks: s.bookmarks.map((b) => (b.id === id ? { ...b, sound } : b)) };
 }
 
 export function moveBookmark(s: State, id: string, folderId: string): State {

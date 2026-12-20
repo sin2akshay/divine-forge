@@ -41,3 +41,23 @@ api.runtime.onMessage.addListener((msg: { type?: string; league?: string }, _sen
   void p.then(sendResponse);
   return true; // keep the channel open for the async response
 });
+
+// Desktop notifications from live searches. The notification id carries the tab, so a click can bring that tab forward.
+api.runtime.onMessage.addListener((msg: { type?: string; title?: string; message?: string }, sender) => {
+  if (msg?.type !== 'divine-forge:notify' || sender.tab?.id === undefined) return undefined;
+  void api.notifications.create(`df-${sender.tab.id}-${sender.tab.windowId}-${Date.now()}`, {
+    type: 'basic',
+    iconUrl: api.runtime.getURL('icon-128.png'),
+    title: msg.title ?? 'Divine Forge',
+    message: msg.message ?? '',
+    priority: 2,
+  });
+  return undefined;
+});
+
+api.notifications.onClicked.addListener((id) => {
+  const m = /^df-(\d+)-(\d+)-/.exec(id);
+  if (!m) return;
+  void api.tabs.update(Number(m[1]), { active: true }).then(() => api.windows.update(Number(m[2]), { focused: true })).catch(() => {});
+  void api.notifications.clear(id);
+});
