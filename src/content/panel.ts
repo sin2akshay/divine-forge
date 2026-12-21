@@ -28,6 +28,7 @@ export class Panel {
   private menuFor: string | null = null;
   private editing: string | null = null;
   private showArchived = false;
+  private needName = false;
   private dragging: { kind: 'bookmark' | 'folder'; id: string } | null = null;
 
   constructor(private store: Store, private live: LiveManager) {
@@ -61,7 +62,7 @@ export class Panel {
     this.applyOpen();
     const tabs: Array<[Tab, string]> = [['bookmarks', 'Bookmarks'], ['live', 'Live'], ['history', 'History'], ['settings', 'Settings']];
     const nav = h('nav', { role: 'tablist' }, ...tabs.map(([id, label]) =>
-      h('button', { role: 'tab', 'aria-selected': this.tab === id ? 'true' : 'false', onClick: () => { this.tab = id; this.render(); } }, label)));
+      h('button', { role: 'tab', 'aria-selected': this.tab === id ? 'true' : 'false', onClick: () => { this.tab = id; this.needName = false; this.render(); } }, label)));
     const body = h('main', {}, this.notice ? h('div', { role: 'status', style: 'color:#f2d58f' }, this.notice) : null, this.tab === 'bookmarks' ? this.bookmarks() : this.tab === 'live' ? this.liveTab() : this.tab === 'history' ? this.history() : this.settings());
     const head = h('header', {}, h('h1', {}, h('img', { class: 'logo', src: api.runtime.getURL('icon-48.png'), alt: '' }), 'Divine Forge'),
       h('span', { class: 'kbd' }, 'Ctrl+K'),
@@ -74,13 +75,24 @@ export class Panel {
     const s = this.store.state;
     const here = location.href;
     const canBookmark = !!parseTradeUrl(here);
-    const title = h('input', { type: 'text', placeholder: defaultTitle(here), 'aria-label': 'Bookmark title' });
-    if (canBookmark) void titleFor(here).then((t) => { title.placeholder = t; });
+    const title = h('input', { type: 'text', placeholder: 'Name this search', 'aria-label': 'Bookmark title', class: this.needName ? 'need' : '' });
+    const generic = (t: string) => needsBetterTitle(t) || t === defaultTitle(here);
+    // A real label (item name or type) is suggested; a generic one never is.
+    if (canBookmark) void titleFor(here).then((t) => { if (!generic(t)) title.placeholder = t; });
     const save = h('button', {
       class: 'btn', disabled: !canBookmark,
-      onClick: async () => { const t = title.value.trim() || (await titleFor(here)); this.store.update((st) => addBookmark(st, here, t)); },
+      onClick: async () => {
+        const typed = title.value.trim();
+        const t = typed || (await titleFor(here));
+        if (!typed && generic(t)) { this.needName = true; this.render(); return; } // ask instead of saving "Search"
+        this.needName = false;
+        this.store.update((st) => addBookmark(st, here, t));
+      },
     }, 'Save');
-    const wrap = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, h('div', { class: 'row' }, title, save));
+    if (this.needName) queueMicrotask(() => title.focus());
+    title.addEventListener('input', () => { if (this.needName && title.value.trim()) { this.needName = false; title.classList.remove('need'); prompt.hidden = true; } });
+    const prompt = h('div', { class: 'need-msg', role: 'alert', hidden: !this.needName }, 'This search has no item name. What should it be called?');
+    const wrap = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, h('div', { class: 'row' }, title, save), prompt);
     if (!canBookmark) wrap.append(h('div', { class: 'muted' }, 'Open a trade search to save it.'));
 
     // Searches that are not in a folder sit at the top level as plain rows.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1 (2026-12-21)
+
+- Saving a search with no item name no longer saves a generic "Search" name. The name box starts empty ("Name this search"), suggests the item name only when there is one, and pressing Save with no name asks for one inline.
+
 ## 0.7.0 (2026-12-21)
 
 - Archive: saved searches and folders have an Archive item in their three-dot menu. Archived items are hidden from the list, the Live tab and Ctrl+K, and sit in a collapsed Archived section at the bottom of Bookmarks, where you can Restore or Delete them. Archiving a search stops its live search. A search restored from an archived folder goes to the top level.

@@ -187,4 +187,26 @@ describe('content script pieces', () => {
     await click(tab('Settings'));
     expect(panel.el.querySelectorAll('.opts label.opt input[type=checkbox]')).toHaveLength(5);
   });
+
+  it('asks for a name instead of saving a generic one', async () => {
+    const { Store } = await import('../src/content/app');
+    const { Panel } = await import('../src/content/panel');
+    const { LiveManager } = await import('../src/content/live');
+    const store = new Store();
+    await store.init();
+    window.history.pushState({}, '', '/trade2/search/poe2/Standard');
+    const panel = new Panel(store, new LiveManager({ WebSocketCtor: WebSocket, fetchJson: async () => ({}), onAlert: () => {}, onChange: () => {} }));
+    document.body.append(panel.el);
+    const input = () => panel.el.querySelector<HTMLInputElement>('header ~ main input[type=text]')!;
+    const saveBtn = () => [...panel.el.querySelectorAll<HTMLButtonElement>('button.btn')].find((b) => b.textContent === 'Save')!;
+    expect(input().placeholder).toBe('Name this search');
+    saveBtn().click();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(store.state.bookmarks).toHaveLength(0); // nothing saved
+    expect(panel.el.querySelector('.need-msg')!.hasAttribute('hidden')).toBe(false);
+    input().value = 'Cheap bows';
+    saveBtn().click();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(store.state.bookmarks.map((b) => b.title)).toEqual(['Cheap bows']);
+  });
 });

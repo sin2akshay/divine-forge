@@ -32,6 +32,8 @@ button.ahead:hover { color: #f2d58f; }
 .arow .stitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a89c85; }
 button.btn.small { padding: 2px 7px; font-size: 12px; }
 button.btn.danger { color: #f0a090; }
+.need { border-color: #d9a441; box-shadow: 0 0 0 1px #d9a441; }
+.need-msg { color: #f2d58f; font-size: 12px; }
 .empty { color: #a89c85; padding: 10px; border: 1px dashed #4a3a26; border-radius: 3px; text-align: center; }
 h2 { margin: 6px 0 0; font: 600 11px system-ui, sans-serif; color: #d9a441; text-transform: uppercase; letter-spacing: .08em; }
 .logo { width: 22px; height: 22px; }
