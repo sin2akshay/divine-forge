@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 (2026-12-21)
+
+- Paste an item copied in game into the Ctrl+K palette to search for its base type (uniques by name) in the current league.
+- Base type list (1,805 bases) generated from RePoE game data. `npm run data` refreshes it after a patch.
+
 ## 0.4.0 (2026-12-20)
 
 - Folder icons: pick one of 35 PoE 2 currency, item and ascendancy icons for each bookmark folder.
