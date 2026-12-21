@@ -8,7 +8,7 @@
 
 **A faster, friendlier Path of Exile 2 trade site.** Save searches, jump anywhere with Ctrl+K, see prices in the currency that matters, spot the mods you searched for, and watch several live searches at once.
 
-[Download the latest release](https://github.com/sin2akshay/divine-forge/releases/latest) · [Report a bug](https://github.com/sin2akshay/divine-forge/issues/new/choose) · [Changelog](CHANGELOG.md)
+[Project page](https://sin2akshay.github.io/divine-forge/) · [Download the latest release](https://github.com/sin2akshay/divine-forge/releases/latest) · [Report a bug](https://github.com/sin2akshay/divine-forge/issues/new/choose) · [Changelog](CHANGELOG.md)
 
 A browser extension for the Path of Exile 2 trade sites: the new `pathofexile2.com/trade` and the older `pathofexile.com/trade2`, plus basic PoE 1 support. Builds for **Chrome and Firefox** from one codebase.
 
@@ -56,6 +56,7 @@ Load it:
 
 - Every push and pull request runs typecheck, tests and the build, then uploads the Chrome and Firefox zips as run artifacts (Actions tab, open a run, Artifacts).
 - When `version` in `package.json` changes on `main`, the workflow also creates a GitHub Release `v<version>` with both zips and generated notes. To ship a new version, bump `version` and merge.
+- **Project page:** `.github/workflows/pages.yml` builds a GitHub Pages site (`site/`) after every successful CI run on `main`. It shows download buttons for the latest Chrome and Firefox zips, install steps and the full changelog rendered from `CHANGELOG.md`, with links to each release. In the repository settings, Pages must be set to the "GitHub Actions" source once.
 - Store publishing (Chrome Web Store, Firefox Add-ons) is manual for now.
 - Install a release zip: Chrome needs it unzipped and loaded as unpacked. Firefox loads it as a temporary add-on until it is signed through Firefox Add-ons.
 
