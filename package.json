@@ -1,6 +1,6 @@
 {
   "name": "divine-forge",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Divine Forge: a trade-site companion for Path of Exile 2 (Chrome and Firefox).",
   "type": "module",
@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "package": "node build.mjs --zip",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "data": "node scripts/build-gamedata.mjs"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
