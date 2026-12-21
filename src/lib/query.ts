@@ -57,10 +57,11 @@ export function statIds(payload: unknown): string[] {
 const shorten = (s: string, n = 34) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}\u2026` : s);
 
 /**
- * A readable label such as "Gale Strike Longbow, 2 stats" or "Ring, +# to Strength, +#% to Fire Resistance".
- * `statText` turns a stat id into its text when known; otherwise only the count is shown.
+ * A readable label for a saved search, taken the way Better Trading does: the item name or type that was searched for,
+ * otherwise the category with its rarity ("Ring (Rare)"). Stat filters are never part of the name. Null when there is
+ * nothing to name it by, so the caller can ask the person.
  */
-export function describeQuery(payload: unknown, statText: (id: string) => string | undefined = () => undefined): string | null {
+export function describeQuery(payload: unknown): string | null {
   const q = queryOf(payload);
   if (!q) return null;
   const nameOf = (v: unknown) => str(v) ?? (isObj(v) ? str(v.option) : undefined);
@@ -72,18 +73,8 @@ export function describeQuery(payload: unknown, statText: (id: string) => string
   const category = isObj(typeFilters.category) ? str(typeFilters.category.option) : undefined;
   const rarity = isObj(typeFilters.rarity) ? str(typeFilters.rarity.option) : undefined;
 
-  const subject = [name, type].filter(Boolean).join(' ') || term || (category ? categoryLabel(category) : undefined) || (rarity ? `${categoryLabel(rarity)} items` : undefined);
-
-  const ids = statIds(payload);
-  const texts = ids.map(statText).filter((t): t is string => !!t);
-  let stats = '';
-  if (texts.length) {
-    const shown = texts.slice(0, 2).map((t) => shorten(t.replace(/^(explicit|implicit|pseudo|rune|crafted|enchant|fractured|desecrated)\s+/i, '')));
-    const more = ids.length - shown.length;
-    stats = shown.join(', ') + (more > 0 ? ` +${more} more` : '');
-  } else if (ids.length) {
-    stats = `${ids.length} stat${ids.length > 1 ? 's' : ''}`;
-  }
-  const label = [subject, stats].filter(Boolean).join(', ');
-  return label || null;
+  const subject = [name, type].filter(Boolean).join(' ') || term;
+  if (subject) return subject;
+  if (!category) return null;
+  return rarity ? `${categoryLabel(category)} (${categoryLabel(rarity)})` : categoryLabel(category);
 }

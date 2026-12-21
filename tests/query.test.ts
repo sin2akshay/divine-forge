@@ -30,15 +30,16 @@ describe('encoded searches', () => {
     expect(statIds(SEARCH)).toEqual(['explicit.stat_1', 'explicit.stat_2']);
     expect(statIds({})).toEqual([]);
   });
-  it('describes by name and type, with stat text when known', () => {
-    expect(describeQuery(SEARCH)).toBe('Gale Strike Longbow, 2 stats');
-    const text = (id: string) => ({ 'explicit.stat_1': 'explicit +# to Level of all Skills', 'explicit.stat_2': '+#% increased Attack Speed' })[id];
-    expect(describeQuery(SEARCH, text)).toBe('Gale Strike Longbow, +# to Level of all Skills, +#% increased Attack Speed');
-  });
-  it('falls back to category, rarity and bare queries', () => {
-    expect(describeQuery({ query: { filters: { type_filters: { filters: { category: { option: 'accessory.ring' } } } } } })).toBe('Ring');
-    expect(describeQuery({ query: { stats: [{ filters: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }] } }, () => undefined)).toBe('3 stats');
+  it('names a search by item name or type, never by its stat filters', () => {
+    expect(describeQuery(SEARCH)).toBe('Gale Strike Longbow');
     expect(describeQuery({ type: { option: 'Heavy Belt' } })).toBe('Heavy Belt');
+    expect(describeQuery({ query: { term: 'Tabula' } })).toBe('Tabula');
+  });
+  it('falls back to category and rarity, and to nothing for a search with only stat filters', () => {
+    const cat = (option: string, rarity?: string) => ({ query: { filters: { type_filters: { filters: { category: { option }, ...(rarity ? { rarity: { option: rarity } } : {}) } } } } });
+    expect(describeQuery(cat('accessory.ring'))).toBe('Ring');
+    expect(describeQuery(cat('accessory.ring', 'rare'))).toBe('Ring (Rare)');
+    expect(describeQuery({ query: { stats: [{ filters: [{ id: 'a' }, { id: 'b' }] }] } })).toBeNull();
     expect(describeQuery({ query: {} })).toBeNull();
     expect(describeQuery('nope')).toBeNull();
     expect(categoryLabel('weapon.two_hand_mace')).toBe('Two hand mace');

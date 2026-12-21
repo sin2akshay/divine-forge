@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2 (2026-12-21)
+
+- Saved search names now work like Better Trading: the item name or type from the search bar, otherwise the category with its rarity (for example "Ring (Rare)"). Stat filters are never used as a name any more. With none of these, the name box stays empty and Save asks you for a name. History entries are named the same way. The extension no longer downloads the trade site's stat list just to build names.
+
 ## 0.7.1 (2026-12-21)
 
 - Saving a search with no item name no longer saves a generic "Search" name. The name box starts empty ("Name this search"), suggests the item name only when there is one, and pressing Save with no name asks for one inline.
