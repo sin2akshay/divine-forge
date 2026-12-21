@@ -99,6 +99,8 @@ describe('content script pieces', () => {
     const items = [...panel.el.querySelectorAll('.menu .mitem')].map((n) => n.textContent);
     expect(items).toContain('Rename');
     expect(items).toContain('Flips');
+    expect(items).not.toContain('No folder');
+    expect(items).not.toContain('Remove from folder'); // not in a folder yet
     expect(items.some((t) => t?.startsWith('Delete'))).toBe(true);
     [...panel.el.querySelectorAll<HTMLButtonElement>('.menu .mitem')].find((n) => n.textContent === 'Flips')!.click();
     await new Promise((r) => setTimeout(r, 20));
@@ -112,10 +114,77 @@ describe('content script pieces', () => {
     expect(store.state.bookmarks.every((b) => b.folderId === store.state.folders[1]!.id)).toBe(true);
     expect(panel.el.querySelector('.count')!.textContent).toBe('2');
 
+    // inside a folder the menu offers Remove from folder, which moves it to the top level
+    q<HTMLButtonElement>('.srow .kebab').click();
+    [...panel.el.querySelectorAll<HTMLButtonElement>('.menu .mitem')].find((n) => n.textContent === 'Remove from folder')!.click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(store.state.bookmarks.filter((b) => b.folderId === 'default')).toHaveLength(1);
+    expect(panel.el.querySelector('.count')!.textContent).toBe('1');
+
     // delete from the menu
     q<HTMLButtonElement>('.srow .kebab').click();
     [...panel.el.querySelectorAll<HTMLButtonElement>('.menu .mitem')].find((n) => n.textContent === 'Delete')!.click();
     await new Promise((r) => setTimeout(r, 20));
     expect(store.state.bookmarks).toHaveLength(1);
+  });
+
+  it('archives and restores searches and folders, and only lists running live searches', async () => {
+    const { Store } = await import('../src/content/app');
+    const { Panel } = await import('../src/content/panel');
+    const { LiveManager } = await import('../src/content/live');
+    const { addBookmark, addFolder } = await import('../src/lib/model');
+    const store = new Store();
+    await store.init();
+    const u = (n: number) => `https://www.pathofexile.com/trade2/search/poe2/Standard/id${n}`;
+    store.update((s) => addBookmark(addBookmark(addFolder(s, 'Flips'), u(1), 'first'), u(2), 'second'));
+    const panel = new Panel(store, new LiveManager({ WebSocketCtor: WebSocket, fetchJson: async () => ({}), onAlert: () => {}, onChange: () => {} }));
+    document.body.append(panel.el);
+    const click = async (el: Element | undefined) => { (el as HTMLButtonElement).click(); await new Promise((r) => setTimeout(r, 20)); };
+    const tab = (name: string) => [...panel.el.querySelectorAll<HTMLButtonElement>('nav button')].find((b) => b.textContent === name)!;
+    const menuItem = (name: string) => [...panel.el.querySelectorAll<HTMLButtonElement>('.menu .mitem')].find((n) => n.textContent?.startsWith(name));
+
+    // Live tab: nothing is listed until a live search is started
+    await click(tab('Live'));
+    expect(panel.el.textContent).toContain('No live searches running');
+    expect(panel.el.querySelectorAll('.item')).toHaveLength(1); // only the "Add live search" box
+    expect(panel.el.textContent).not.toContain('Stopped');
+    expect(panel.el.querySelectorAll('select option')).toHaveLength(2); // both saved searches can be added
+    await click(tab('Bookmarks'));
+
+    // archive a search from its menu
+    await click(panel.el.querySelector('.srow .kebab')!);
+    await click(menuItem('Archive'));
+    expect(panel.el.querySelectorAll('.srow')).toHaveLength(1);
+    expect(store.state.bookmarks.filter((b) => b.archived)).toHaveLength(1);
+    const head = panel.el.querySelector<HTMLButtonElement>('.ahead')!;
+    expect(head.textContent).toContain('Archived');
+    expect(panel.el.querySelector('.arow')).toBeNull(); // collapsed
+    await click(head);
+    expect(panel.el.querySelectorAll('.arow')).toHaveLength(1);
+
+    // archived searches are not offered in Live
+    await click(tab('Live'));
+    expect(panel.el.querySelectorAll('select option')).toHaveLength(1);
+    await click(tab('Bookmarks'));
+
+    // restore
+    await click([...panel.el.querySelectorAll<HTMLButtonElement>('.arow button')].find((b) => b.textContent === 'Restore'));
+    expect(store.state.bookmarks.some((b) => b.archived)).toBe(false);
+    expect(panel.el.querySelector('.ahead')).toBeNull();
+
+    // archive a folder with its searches, then restore it
+    store.update((s) => ({ ...s, bookmarks: s.bookmarks.map((b) => ({ ...b, folderId: s.folders[1]!.id })) }));
+    await click(panel.el.querySelector('.fhead .kebab')!);
+    await click(menuItem('Archive folder'));
+    expect(panel.el.querySelector('.fhead')).toBeNull();
+    expect(panel.el.querySelectorAll('.srow')).toHaveLength(0);
+    if (!panel.el.querySelector('.arow')) await click(panel.el.querySelector('.ahead')!); // the section stays open once opened
+    await click([...panel.el.querySelectorAll<HTMLButtonElement>('.arow button')].find((b) => b.textContent === 'Restore'));
+    expect(panel.el.querySelector('.fhead')).not.toBeNull();
+    expect(panel.el.querySelectorAll('.srow')).toHaveLength(2);
+
+    // settings: one aligned option list
+    await click(tab('Settings'));
+    expect(panel.el.querySelectorAll('.opts label.opt input[type=checkbox]')).toHaveLength(5);
   });
 });

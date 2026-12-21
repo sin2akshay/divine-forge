@@ -14,13 +14,13 @@ A browser extension for the Path of Exile 2 trade sites: the new `pathofexile2.c
 
 ## Features (v0.6.0)
 
-- **Docked side panel** that resizes the page instead of covering it. Bookmarks with collapsible folders, drag and drop ordering and a three-dot menu on every search (update to the current search, rename, move, delete), search history, live searches, settings. Stash tab look. Searches are named after the item, category and key stats you searched for, even on the new site where the address holds the whole search.
-- **Folder icons**: give each bookmark folder one of 35 Path of Exile 2 currency, item or ascendancy icons. Click the folder name to pick.
+- **Docked side panel** that resizes the page instead of covering it. Bookmarks with collapsible folders, drag and drop ordering and a three-dot menu on every search (update to the current search, rename, move, archive, delete), an Archived section for restoring hidden searches and folders, search history, live searches, settings. Stash tab look. Searches are named after the item, category and key stats you searched for, even on the new site where the address holds the whole search.
+- **Folder icons**: give each bookmark folder one of 58 Path of Exile 2 currency, item, class or ascendancy icons, including the 1.0 ascendancies. Click the folder name to pick.
 - **Command palette** (`Ctrl+K` / `Cmd+K`): search bookmarks, history and actions from the keyboard.
 - **Paste an item to search**: press `Ctrl+K`, paste an item copied in game (`Ctrl+C` over it), and pick the result to search the same league for its base type (uniques by name). Base types come from [RePoE](https://github.com/repoe-fork/repoe) game data. Mod filters are not added yet.
 - **Price hints** on results: "about 882 ex" under a 3 divine listing. Rates come from poe.ninja automatically, cached for an hour, no setup.
 - **Searched mod highlighting**: mods that match your stat filters are marked on every result.
-- **Several live searches at once** (up to 5) from your bookmarks, each with its own alert sound, a desktop notification, and a flashing tab title. Clicking the notification brings the tab forward. Keep the tab open.
+- **Several live searches at once** (up to 5) (pick a saved search or run the one open in the tab; only started ones are listed), each with its own alert sound, a desktop notification, and a flashing tab title. Clicking the notification brings the tab forward. Keep the tab open.
 - **Fuzzy stat search**: typing in a stat filter box adds `~` for you, so "cold res" finds "+#% to Cold Resistance". Toggle in Settings.
 - **Tier picker** on stat filters: pick a tier and the minimum value is filled in. Also adds tier badges to results. This is TierFill's code and data (MIT), see `THIRD_PARTY.md`.
 - Settings and bookmarks stay in your browser (`storage.local`). The only network calls are the hourly rates request to poe.ninja and the live searches you start.

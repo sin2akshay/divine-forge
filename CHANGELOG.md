@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 (2026-12-21)
+
+- Archive: saved searches and folders have an Archive item in their three-dot menu. Archived items are hidden from the list, the Live tab and Ctrl+K, and sit in a collapsed Archived section at the bottom of Bookmarks, where you can Restore or Delete them. Archiving a search stops its live search. A search restored from an archived folder goes to the top level.
+- Live tab: it now lists only live searches you have started, with an empty message. Add one from a dropdown of your saved searches, or run the search open in this tab (it is saved first). Nothing is logged until you start one.
+- Saved searches are no longer named with the league. The league is already in the link. Existing names are cleaned up automatically.
+- Move to folder no longer offers "No folder". Use Remove from folder (shown only inside a folder) or drag the search out.
+- Folder icons: 58 now (was 35). Added the PoE2 1.0 ascendancies (Master at Arms, Knight, Assassin, Infiltrator, Oracle, Shaman, Martial Artist, Spirit Walker, Disciple of Varashta, Abyssal Lich), 8 class portraits and 5 more currency and crafting items.
+- Settings tab: the options are one left-aligned list, each checkbox beside its label, with short explanations underneath.
+
 ## 0.6.0 (2026-12-21)
 
 - The Divine Forge logo now sits before the name in the panel header.

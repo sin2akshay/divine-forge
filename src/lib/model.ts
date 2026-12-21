@@ -10,6 +10,8 @@ export interface Bookmark {
   createdAt: number;
   /** Alert sound for live search: a key of SOUNDS in live-alert.ts. */
   sound?: string;
+  /** Hidden from the main list, Live and the palette until restored. */
+  archived?: boolean;
 }
 export interface Folder {
   id: string;
@@ -17,6 +19,7 @@ export interface Folder {
   /** A key of ALL_ICONS in icons.ts; none means no icon. */
   icon?: string;
   collapsed?: boolean;
+  archived?: boolean;
 }
 export interface HistoryEntry {
   url: string;
@@ -56,7 +59,7 @@ export function defaultTitle(url: string): string {
   const kind = url.includes('/exchange/') ? 'Bulk' : 'Search';
   // Encoded ids are long unreadable text; a placeholder is shown until the real label is worked out.
   const id = loc.id && !isEncodedSearchId(loc.id) ? loc.id : undefined;
-  return `${kind} ${id ?? 'in'} (${loc.league})`.replace('Search in (', 'Search (').replace('Bulk in (', 'Bulk (');
+  return id ? `${kind} ${id}` : kind; // the league is not part of the name: it is already in the URL
 }
 
 export function addBookmark(s: State, url: string, title: string, folderId = DEFAULT_FOLDER, now = Date.now()): State {
@@ -161,6 +164,34 @@ export function addFolder(s: State, name: string): State {
 }
 
 /** Deleting a folder moves its bookmarks to the default folder. */
+/** Archives or restores a saved search. A search restored into an archived or missing folder goes to the top level. */
+export function setBookmarkArchived(s: State, id: string, archived: boolean): State {
+  return {
+    ...s,
+    bookmarks: s.bookmarks.map((b) => {
+      if (b.id !== id) return b;
+      if (archived) return { ...b, archived: true };
+      const { archived: _a, ...rest } = b;
+      const home = s.folders.find((f) => f.id === b.folderId);
+      return !home || home.archived ? { ...rest, folderId: DEFAULT_FOLDER } : rest;
+    }),
+  };
+}
+
+/** Archives or restores a folder together with everything in it. The default list cannot be archived. */
+export function setFolderArchived(s: State, id: string, archived: boolean): State {
+  if (id === DEFAULT_FOLDER) return s;
+  return {
+    ...s,
+    folders: s.folders.map((f) => {
+      if (f.id !== id) return f;
+      if (archived) return { ...f, archived: true };
+      const { archived: _a, ...rest } = f;
+      return rest;
+    }),
+  };
+}
+
 export function removeFolder(s: State, id: string): State {
   if (id === DEFAULT_FOLDER) return s;
   return {

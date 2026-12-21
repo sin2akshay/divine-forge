@@ -58,7 +58,7 @@ export class CommandPalette {
       : [];
     return [
       ...pasteEntry,
-      ...s.bookmarks.map((b) => ({ kind: 'bookmark' as const, title: b.title, hint: 'bookmark', run: go(b.url) })),
+      ...s.bookmarks.filter((b) => !b.archived && !s.folders.find((f) => f.id === b.folderId)?.archived).map((b) => ({ kind: 'bookmark' as const, title: b.title, hint: 'bookmark', run: go(b.url) })),
       ...this.actions,
       ...s.history.map((e) => ({ kind: 'history' as const, title: e.title, hint: 'history', run: go(e.url) })),
     ];

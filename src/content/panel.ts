@@ -2,13 +2,13 @@ import { h, folderGlyph } from './dom';
 import type { Store } from './app';
 import {
   addBookmark, addFolder, clearHistory, defaultTitle, recordHistory, removeBookmark, removeFolder, renameFolder,
-  reorderBookmark, reorderFolder, setBookmarkSound, setFolderCollapsed, setFolderIcon, shiftBookmark, shiftFolder,
+  reorderBookmark, reorderFolder, setBookmarkArchived, setBookmarkSound, setFolderArchived, setFolderCollapsed, setFolderIcon, shiftBookmark, shiftFolder,
   updateBookmarkUrl, DEFAULT_FOLDER, type Bookmark, type Folder,
 } from '../lib/model';
 import { canonicalUrl, parseTradeUrl } from '../lib/url';
-import { needsBetterTitle, titleFor } from './titles';
+import { needsBetterTitle, stripLeague, titleFor } from './titles';
 import { ratesStatus } from './price-rows';
-import { ASCENDANCY_ICONS, ITEM_ICONS, iconLabel } from '../lib/icons';
+import { ASCENDANCY_ICONS, CLASS_ICONS, ITEM_ICONS, iconLabel } from '../lib/icons';
 import api from '../lib/ext';
 import { MAX_LIVE, type LiveManager } from './live';
 import { SOUNDS, unlockAudio, playSound } from './live-alert';
@@ -27,6 +27,7 @@ export class Panel {
   private pickerFor: string | null = null;
   private menuFor: string | null = null;
   private editing: string | null = null;
+  private showArchived = false;
   private dragging: { kind: 'bookmark' | 'folder'; id: string } | null = null;
 
   constructor(private store: Store, private live: LiveManager) {
@@ -83,25 +84,69 @@ export class Panel {
     if (!canBookmark) wrap.append(h('div', { class: 'muted' }, 'Open a trade search to save it.'));
 
     // Searches that are not in a folder sit at the top level as plain rows.
-    const rootItems = s.bookmarks.filter((b) => b.folderId === DEFAULT_FOLDER);
+    const rootItems = s.bookmarks.filter((b) => b.folderId === DEFAULT_FOLDER && !b.archived);
     const root = h('div', { class: 'list' }, ...rootItems.map((b) => this.searchRow(b, here, canBookmark)));
     this.dropOnList(root, DEFAULT_FOLDER);
     if (!rootItems.length) root.append(h('div', { class: 'hint' }, 'Saved searches appear here. Drag them into a folder.'));
     wrap.append(root);
 
-    for (const f of s.folders.filter((x) => x.id !== DEFAULT_FOLDER)) wrap.append(this.folderBlock(f, here, canBookmark));
+    for (const f of s.folders.filter((x) => x.id !== DEFAULT_FOLDER && !x.archived)) wrap.append(this.folderBlock(f, here, canBookmark));
 
     const folderName = h('input', { type: 'text', placeholder: 'New folder', 'aria-label': 'New folder name' });
     wrap.append(h('div', { class: 'row' }, folderName,
       h('button', { class: 'btn', onClick: () => this.store.update((st) => addFolder(st, folderName.value)) }, 'Add folder')));
+    const archived = this.archivedSection();
+    if (archived) wrap.append(archived);
     return wrap;
+  }
+
+  /** Collapsed list at the bottom of Bookmarks: archived folders and searches, each restorable or deletable. */
+  private archivedSection(): HTMLElement | null {
+    const s = this.store.state;
+    const folders = s.folders.filter((f) => f.archived && f.id !== DEFAULT_FOLDER);
+    const hidden = new Set(folders.map((f) => f.id));
+    const searches = s.bookmarks.filter((b) => b.archived && !hidden.has(b.folderId));
+    const count = folders.length + searches.length;
+    if (!count) return null;
+    const open = this.showArchived;
+    const head = h('button', { class: 'ahead', 'aria-expanded': open ? 'true' : 'false', onClick: () => { this.showArchived = !open; this.render(); } },
+      h('span', { class: open ? 'chev open' : 'chev', 'aria-hidden': 'true' }, '\u203a'), 'Archived', h('span', { class: 'count' }, String(count)));
+    const box = h('div', { class: 'archived' }, head);
+    if (!open) return box;
+    const rows = h('div', { class: 'list' });
+    for (const f of folders) {
+      const n = s.bookmarks.filter((b) => b.folderId === f.id).length;
+      rows.append(h('div', { class: 'arow' }, f.icon ? this.iconImg(f.icon) : folderGlyph(),
+        h('span', { class: 'stitle', title: f.name }, `${f.name} (${n})`),
+        h('button', { class: 'btn small', onClick: () => this.store.update((st) => setFolderArchived(st, f.id, false)) }, 'Restore'),
+        h('button', { class: 'btn small danger', onClick: () => this.store.update((st) => removeFolder(st, f.id)) }, 'Delete')));
+    }
+    for (const b of searches) {
+      rows.append(h('div', { class: 'arow' },
+        h('a', { class: 'stitle', href: b.url, title: b.title, draggable: false }, stripLeague(b.title, b.url)),
+        h('button', { class: 'btn small', onClick: () => this.store.update((st) => setBookmarkArchived(st, b.id, false)) }, 'Restore'),
+        h('button', { class: 'btn small danger', onClick: () => this.store.update((st) => removeBookmark(st, b.id)) }, 'Delete')));
+    }
+    box.append(rows);
+    return box;
+  }
+
+  /** Archiving stops any live search of the archived searches. */
+  private archiveBookmark(id: string): void {
+    this.live.stop(id);
+    this.store.update((st) => setBookmarkArchived(st, id, true));
+  }
+
+  private archiveFolder(id: string): void {
+    for (const b of this.store.state.bookmarks) if (b.folderId === id) this.live.stop(b.id);
+    this.store.update((st) => setFolderArchived(st, id, true));
   }
 
   // ---- folders -----------------------------------------------------------------------------------------------
 
   private folderBlock(f: Folder, here: string, canBookmark: boolean): HTMLElement {
     const s = this.store.state;
-    const items = s.bookmarks.filter((b) => b.folderId === f.id);
+    const items = s.bookmarks.filter((b) => b.folderId === f.id && !b.archived);
     const open = !f.collapsed;
     const label = this.editing === f.id
       ? this.renameInput(f.name, (v) => this.store.update((st) => renameFolder(st, f.id, v)))
@@ -119,6 +164,7 @@ export class Panel {
         { label: 'Change icon', run: () => { this.pickerFor = f.id; } },
         { label: 'Move up', run: () => this.store.update((st) => shiftFolder(st, f.id, -1)) },
         { label: 'Move down', run: () => this.store.update((st) => shiftFolder(st, f.id, 1)) },
+        { label: 'Archive folder', note: 'Hides it and its searches', run: () => this.archiveFolder(f.id) },
         { label: 'Delete folder', danger: true, note: 'Searches inside move out', run: () => this.store.update((st) => removeFolder(st, f.id)) },
       ]));
     this.dragSource(header, 'folder', f.id);
@@ -142,10 +188,8 @@ export class Panel {
     const label = this.editing === b.id
       ? this.renameInput(b.title, (v) => this.store.update((st) => ({ ...st, bookmarks: st.bookmarks.map((x) => (x.id === b.id && v.trim() ? { ...x, title: v.trim() } : x)) })))
       : h('a', { class: 'stitle', href: b.url, title: b.title, draggable: false, 'aria-current': active ? 'page' : undefined }, b.title);
-    const moves = [
-      ...(b.folderId !== DEFAULT_FOLDER ? [{ id: DEFAULT_FOLDER, name: 'No folder' }] : []),
-      ...s.folders.filter((f) => f.id !== DEFAULT_FOLDER && f.id !== b.folderId).map((f) => ({ id: f.id, name: f.name })),
-    ];
+    const moves = s.folders.filter((f) => f.id !== DEFAULT_FOLDER && f.id !== b.folderId && !f.archived).map((f) => ({ id: f.id, name: f.name }));
+    const inFolder = b.folderId !== DEFAULT_FOLDER;
     const row = h('div', { class: 'srow', draggable: this.editing !== b.id, 'data-id': b.id },
       h('span', { class: 'grip', 'aria-hidden': 'true', title: 'Drag to reorder' }, '\u22ee\u22ee'),
       label,
@@ -157,6 +201,8 @@ export class Panel {
         { label: 'Move down', run: () => this.store.update((st) => shiftBookmark(st, b.id, 1)) },
         ...(moves.length ? [{ heading: 'Move to folder' } as MenuItem] : []),
         ...moves.map((m): MenuItem => ({ label: m.name, indent: true, run: () => this.store.update((st) => reorderBookmark(st, b.id, m.id, null)) })),
+        ...(inFolder ? [{ label: 'Remove from folder', run: () => this.store.update((st) => reorderBookmark(st, b.id, DEFAULT_FOLDER, null)) } as MenuItem] : []),
+        { label: 'Archive', run: () => this.archiveBookmark(b.id) },
         { label: 'Delete', danger: true, run: () => this.store.update((st) => removeBookmark(st, b.id)) },
       ]));
     this.dragSource(row, 'bookmark', b.id);
@@ -296,12 +342,13 @@ export class Panel {
   private liveTab(): HTMLElement {
     const s = this.store.state;
     const wrap = h('div', { style: 'display:flex;flex-direction:column;gap:8px' },
-      h('div', { class: 'muted' }, `Run up to ${MAX_LIVE} live searches at once from your bookmarks. Keep this tab open: alerts stop when it closes.`));
-    const searchable = s.bookmarks.filter((b) => /\/search\//.test(b.url));
-    if (!searchable.length) wrap.append(h('div', { class: 'muted' }, 'Bookmark a search first, then start it here.'));
-    for (const b of searchable) {
-      const st = this.live.get(b.id);
-      const label = st ? (st.status === 'live' ? 'Live' : st.status === 'connecting' ? 'Connecting' : 'Reconnecting') : 'Stopped';
+      h('div', { class: 'muted' }, `Get an alert when a new item is listed. Up to ${MAX_LIVE} at once. Keep this tab open: alerts stop when it closes.`));
+    const running = this.live.list();
+    if (!running.length) wrap.append(h('div', { class: 'empty' }, 'No live searches running. Add one below.'));
+    for (const r of running) {
+      const b = s.bookmarks.find((x) => x.id === r.id);
+      if (!b) continue;
+      const label = r.status === 'live' ? 'Live' : r.status === 'connecting' ? 'Connecting' : r.status === 'error' ? 'Reconnecting' : 'Reconnecting';
       const sound = h('select', { 'aria-label': `Alert sound for ${b.title}`, onChange: (e: Event) => {
         const v = (e.target as HTMLSelectElement).value;
         this.store.update((x) => setBookmarkSound(x, b.id, v));
@@ -309,13 +356,46 @@ export class Panel {
         playSound(v);
       } }, ...Object.keys(SOUNDS).map((k) => h('option', { value: k, selected: k === (b.sound ?? 'bell') }, k)));
       wrap.append(h('div', { class: 'item', style: 'flex-direction:column;align-items:stretch;gap:6px' },
-        h('div', { class: 'row' }, h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f2d58f' }, b.title),
-          h('small', {}, st ? `${label}, ${st.hits} new` : label)),
+        h('div', { class: 'row' }, h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f2d58f', title: b.title }, stripLeague(b.title, b.url)),
+          h('small', {}, `${label}, ${r.hits} new`)),
         h('div', { class: 'row' }, sound,
-          h('button', { class: 'btn', onClick: () => this.toggleLive(b.id, b.url) }, st ? 'Stop' : 'Start'))));
+          h('button', { class: 'btn', onClick: () => this.toggleLive(b.id, b.url) }, 'Stop'))));
     }
-    if (this.live.list().length) wrap.append(h('button', { class: 'btn', onClick: () => this.live.stopAll() }, 'Stop all'));
+    if (running.length) wrap.append(h('button', { class: 'btn', onClick: () => this.live.stopAll() }, 'Stop all'));
+
+    // Adding: pick one of your saved searches, or use the search open in this tab.
+    const runningIds = new Set(running.map((r) => r.id));
+    const choices = s.bookmarks.filter((b) => !b.archived && !s.folders.find((f) => f.id === b.folderId)?.archived && /\/search\//.test(b.url) && !runningIds.has(b.id));
+    const here = location.href;
+    const canUseHere = /\/search\//.test(here) && !!parseTradeUrl(here);
+    const add = h('div', { class: 'item', style: 'flex-direction:column;align-items:stretch;gap:6px' }, h('strong', {}, 'Add live search'));
+    if (choices.length) {
+      const pick = h('select', { 'aria-label': 'Saved search to run live' },
+        ...choices.map((b) => h('option', { value: b.id }, stripLeague(b.title, b.url))));
+      add.append(h('div', { class: 'row' }, pick,
+        h('button', { class: 'btn', onClick: () => { const b = choices.find((x) => x.id === (pick as HTMLSelectElement).value); if (b) void this.toggleLive(b.id, b.url); } }, 'Start')));
+    } else if (!s.bookmarks.some((b) => !b.archived && /\/search\//.test(b.url))) {
+      add.append(h('div', { class: 'muted' }, 'You have no saved searches yet. Use the current search, or save one in the Bookmarks tab.'));
+    } else {
+      add.append(h('div', { class: 'muted' }, 'All your saved searches are already running.'));
+    }
+    if (canUseHere) {
+      add.append(h('button', { class: 'btn', onClick: () => void this.liveCurrent() }, 'Run the search open in this tab'));
+    }
+    wrap.append(add);
     return wrap;
+  }
+
+  /** Saves the search open in this tab (if it is not saved yet) and starts it live. */
+  private async liveCurrent(): Promise<void> {
+    const url = location.href;
+    let b = this.store.state.bookmarks.find((x) => x.url === url);
+    if (!b) {
+      const title = await titleFor(url);
+      this.store.update((st) => addBookmark(st, url, title));
+      b = this.store.state.bookmarks.find((x) => x.url === url);
+    }
+    if (b) await this.toggleLive(b.id, b.url);
   }
 
   private async toggleLive(id: string, url: string): Promise<void> {
@@ -343,7 +423,7 @@ export class Panel {
       h('button', { title: iconLabel(id), 'aria-label': iconLabel(id), 'aria-pressed': current === id ? 'true' : 'false', onClick: () => pick(id) }, this.iconImg(id)));
     return h('div', { class: 'picker', role: 'group', 'aria-label': 'Folder icons' },
       h('button', { class: 'none', onClick: () => pick(undefined) }, 'No icon'),
-      ...group(ITEM_ICONS), ...group(ASCENDANCY_ICONS));
+      ...group(ITEM_ICONS), ...group(CLASS_ICONS), ...group(ASCENDANCY_ICONS));
   }
 
   private history(): HTMLElement {
@@ -361,21 +441,21 @@ export class Panel {
 
   private settings(): HTMLElement {
     const s = this.store.state.settings;
-    const hints = h('input', { type: 'checkbox', checked: s.showPriceHints });
-    hints.addEventListener('change', () => this.store.update((st) => ({ ...st, settings: { ...st.settings, showPriceHints: hints.checked } })));
-    const toggle = (label: string, key: 'highlightMods' | 'tierPicker' | 'fuzzyStats' | 'muteAlerts', note?: string) => {
+    type Key = 'showPriceHints' | 'highlightMods' | 'tierPicker' | 'fuzzyStats' | 'muteAlerts';
+    const option = (label: string, key: Key, note?: string) => {
       const box = h('input', { type: 'checkbox', checked: s[key] });
       box.addEventListener('change', () => this.store.update((st) => ({ ...st, settings: { ...st.settings, [key]: box.checked } })));
-      return h('label', { class: 'row' }, box, label, note ? h('small', { class: 'muted' }, note) : null);
+      return h('label', { class: 'opt' }, box, h('span', {}, label, note ? h('small', { class: 'muted' }, note) : null));
     };
     const t = ratesStatus.table;
     const mins = t ? Math.max(0, Math.round((Date.now() - t.fetchedAt) / 60000)) : 0;
     return h('div', { style: 'display:flex;flex-direction:column;gap:12px' },
-      h('label', { class: 'row' }, hints, 'Show price hints on results'),
-      toggle('Highlight searched mods', 'highlightMods'),
-      toggle('Tier picker on stat filters', 'tierPicker', '(reload to apply)'),
-      toggle('Fuzzy stat search (adds ~)', 'fuzzyStats'),
-      toggle('Mute live search sounds', 'muteAlerts'),
+      h('div', { class: 'opts' },
+        option('Show price hints on results', 'showPriceHints'),
+        option('Highlight searched mods', 'highlightMods'),
+        option('Tier picker on stat filters', 'tierPicker', 'Reload the page to apply'),
+        option('Fuzzy stat search', 'fuzzyStats', 'Adds ~ in front of what you type'),
+        option('Mute live search sounds', 'muteAlerts')),
       h('div', { class: 'muted' }, t
         ? `Rates for ${t.league} from poe.ninja, fetched ${mins} min ago. They refresh automatically every hour.`
         : 'Rates load automatically from poe.ninja when you open a PoE 2 search.'),
@@ -399,12 +479,13 @@ export class Panel {
       const raw = [...s.history, ...s.bookmarks].find((x) => x.url === url)!.title;
       if (needsBetterTitle(raw)) titles.set(url, await titleFor(url));
     }
-    if (!titles.size) return;
-    this.store.update((st) => ({
-      ...st,
-      history: st.history.map((e) => (titles.has(e.url) && needsBetterTitle(e.title) ? { ...e, title: titles.get(e.url)! } : e)),
-      bookmarks: st.bookmarks.map((b) => (titles.has(b.url) && needsBetterTitle(b.title) ? { ...b, title: titles.get(b.url)! } : b)),
-    }));
+    const fix = <T extends { url: string; title: string }>(x: T): T => {
+      const title = stripLeague(needsBetterTitle(x.title) && titles.has(x.url) ? titles.get(x.url)! : x.title, x.url);
+      return title === x.title ? x : { ...x, title };
+    };
+    const next = { ...s, history: s.history.map(fix), bookmarks: s.bookmarks.map(fix) };
+    const changed = next.history.some((x, i) => x !== s.history[i]) || next.bookmarks.some((x, i) => x !== s.bookmarks[i]);
+    if (changed) this.store.update((st) => ({ ...st, history: st.history.map(fix), bookmarks: st.bookmarks.map(fix) }));
   }
 }
 

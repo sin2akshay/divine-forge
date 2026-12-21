@@ -113,3 +113,21 @@ describe('model', () => {
     expect(normalize({ bookmarks: [] }).settings.showPriceHints).toBe(true);
   });
 });
+
+describe('archiving', () => {
+  it('archives and restores, sending a search to the top level when its folder is archived', async () => {
+    const m = await import('../src/lib/model');
+    let st = m.addBookmark(m.addFolder(m.emptyState(), 'F'), 'https://www.pathofexile.com/trade2/search/poe2/Standard/a', 't');
+    const fid = st.folders[1]!.id;
+    const bid = st.bookmarks[0]!.id;
+    st = m.reorderBookmark(st, bid, fid, null);
+    st = m.setBookmarkArchived(st, bid, true);
+    expect(st.bookmarks[0]!.archived).toBe(true);
+    st = m.setFolderArchived(st, fid, true);
+    st = m.setBookmarkArchived(st, bid, false);
+    expect(st.bookmarks[0]!.archived).toBeUndefined();
+    expect(st.bookmarks[0]!.folderId).toBe(m.DEFAULT_FOLDER);
+    expect(m.setFolderArchived(st, m.DEFAULT_FOLDER, true)).toBe(st);
+    expect(m.setFolderArchived(m.setFolderArchived(st, fid, true), fid, false).folders[1]!.archived).toBeUndefined();
+  });
+});

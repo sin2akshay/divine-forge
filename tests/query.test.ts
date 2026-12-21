@@ -46,7 +46,7 @@ describe('encoded searches', () => {
   it('shows a short placeholder title instead of the encoded text', () => {
     const url = `https://pathofexile2.com/trade/search/Standard/${encode(SEARCH)}`;
     expect(parseTradeUrl(url)?.id).toBe(encode(SEARCH));
-    expect(defaultTitle(url)).toBe('Search (Standard)');
-    expect(defaultTitle('https://www.pathofexile.com/trade2/search/poe2/Standard/abc123')).toBe('Search abc123 (Standard)');
+    expect(defaultTitle(url)).toBe('Search');
+    expect(defaultTitle('https://www.pathofexile.com/trade2/search/poe2/Standard/abc123')).toBe('Search abc123');
   });
 });

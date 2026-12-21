@@ -20,6 +20,19 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 input, select { background: #221a13; color: #e6dcc8; border: 1px solid #4a3a26; border-radius: 3px; padding: 5px 7px; min-width: 0; }
 .row { display: flex; gap: 6px; align-items: center; }
 .row > input { flex: 1; }
+.opts { display: flex; flex-direction: column; gap: 4px; }
+label.opt { display: flex; align-items: flex-start; gap: 10px; padding: 7px 8px; border-radius: 3px; cursor: pointer; text-align: left; }
+label.opt:hover { background: #2b2118; }
+label.opt input { flex: none; width: 16px; height: 16px; margin: 1px 0 0; padding: 0; accent-color: #d9a441; }
+label.opt small { display: block; margin-top: 2px; }
+.archived { margin-top: 6px; border-top: 1px solid #3a2d20; padding-top: 6px; }
+button.ahead { display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: 0; color: #a89c85; cursor: pointer; padding: 4px 2px; text-align: left; }
+button.ahead:hover { color: #f2d58f; }
+.arow { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 3px; background: #1d160f; }
+.arow .stitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a89c85; }
+button.btn.small { padding: 2px 7px; font-size: 12px; }
+button.btn.danger { color: #f0a090; }
+.empty { color: #a89c85; padding: 10px; border: 1px dashed #4a3a26; border-radius: 3px; text-align: center; }
 h2 { margin: 6px 0 0; font: 600 11px system-ui, sans-serif; color: #d9a441; text-transform: uppercase; letter-spacing: .08em; }
 .logo { width: 22px; height: 22px; }
 .list { display: flex; flex-direction: column; gap: 2px; min-height: 10px; border-radius: 4px; }

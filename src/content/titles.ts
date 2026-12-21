@@ -30,12 +30,20 @@ export async function titleFor(url: string): Promise<string> {
     if (payload) {
       if (statIds(payload).length && !statTexts) await (statsLoading ??= loadStatTexts());
       const label = describeQuery(payload, (id) => statTexts?.get(id));
-      if (label) title = `${label} (${loc.league})`;
+      if (label) title = label;
     }
   }
   cache.set(url, title);
   return title;
 }
 
-const LOOKS_RAW = /^(Search|Bulk) (in )?\(|H4sI/;
+const LOOKS_RAW = /^(Search|Bulk)(?: in)?(?: \([^)]*\))?$|H4sI/;
 export const needsBetterTitle = (title: string): boolean => LOOKS_RAW.test(title);
+
+/** Drops a trailing " (League)" that older versions added, when it is the league of the entry's own URL. */
+export function stripLeague(title: string, url: string): string {
+  const league = parseTradeUrl(url)?.league;
+  if (!league) return title;
+  const suffix = ` (${league})`;
+  return title.endsWith(suffix) && title.length > suffix.length ? title.slice(0, -suffix.length) : title;
+}
