@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (2026-12-21)
+
+- The Divine Forge logo now sits before the name in the panel header.
+- Bookmarks redesigned: folders look like folders (folder icon, count, collapse arrow) and saved searches look like plain rows. Searches that are not in a folder sit at the top level.
+- Drag saved searches to reorder them, or drop them on a folder to move them in. Drag folders to reorder them.
+- The folder dropdown on each search is gone. A three-dot menu on every search offers Update to current search, Rename, Move up, Move down, Move to folder and Delete. Folders have Rename, Change icon, Move up, Move down and Delete folder.
+
 ## 0.5.0 (2026-12-21)
 
 - Paste an item copied in game into the Ctrl+K palette to search for its base type (uniques by name) in the current league.

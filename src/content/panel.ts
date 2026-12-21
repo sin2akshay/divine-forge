@@ -1,8 +1,9 @@
-import { h } from './dom';
+import { h, folderGlyph } from './dom';
 import type { Store } from './app';
 import {
-  addBookmark, addFolder, clearHistory, defaultTitle, moveBookmark, recordHistory,
-  removeBookmark, removeFolder, setBookmarkSound, setFolderIcon, DEFAULT_FOLDER,
+  addBookmark, addFolder, clearHistory, defaultTitle, recordHistory, removeBookmark, removeFolder, renameFolder,
+  reorderBookmark, reorderFolder, setBookmarkSound, setFolderCollapsed, setFolderIcon, shiftBookmark, shiftFolder,
+  updateBookmarkUrl, DEFAULT_FOLDER, type Bookmark, type Folder,
 } from '../lib/model';
 import { canonicalUrl, parseTradeUrl } from '../lib/url';
 import { needsBetterTitle, titleFor } from './titles';
@@ -15,15 +16,29 @@ import { SOUNDS, unlockAudio, playSound } from './live-alert';
 type Tab = 'bookmarks' | 'live' | 'history' | 'settings';
 const WIDTH = 300;
 
+type MenuItem =
+  | { heading: string }
+  | { label: string; run: () => void | Promise<void>; danger?: boolean; disabled?: boolean; indent?: boolean; note?: string };
+
 export class Panel {
   readonly el: HTMLElement;
   private tab: Tab = 'bookmarks';
   private notice = '';
   private pickerFor: string | null = null;
+  private menuFor: string | null = null;
+  private editing: string | null = null;
+  private dragging: { kind: 'bookmark' | 'folder'; id: string } | null = null;
 
   constructor(private store: Store, private live: LiveManager) {
     this.el = h('aside', { class: 'panel', 'aria-label': 'Divine Forge' });
     store.subscribe(() => this.render());
+    // Close an open options menu when clicking elsewhere or pressing Escape.
+    this.el.addEventListener('click', (e) => {
+      if (this.menuFor && !(e.target as Element).closest('.menu, .kebab')) { this.menuFor = null; this.render(); }
+    });
+    this.el.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && (this.menuFor || this.editing)) { this.menuFor = null; this.editing = null; this.render(); }
+    });
     this.render();
     this.applyOpen();
   }
@@ -47,7 +62,7 @@ export class Panel {
     const nav = h('nav', { role: 'tablist' }, ...tabs.map(([id, label]) =>
       h('button', { role: 'tab', 'aria-selected': this.tab === id ? 'true' : 'false', onClick: () => { this.tab = id; this.render(); } }, label)));
     const body = h('main', {}, this.notice ? h('div', { role: 'status', style: 'color:#f2d58f' }, this.notice) : null, this.tab === 'bookmarks' ? this.bookmarks() : this.tab === 'live' ? this.liveTab() : this.tab === 'history' ? this.history() : this.settings());
-    const head = h('header', {}, h('h1', {}, 'Divine Forge'),
+    const head = h('header', {}, h('h1', {}, h('img', { class: 'logo', src: api.runtime.getURL('icon-48.png'), alt: '' }), 'Divine Forge'),
       h('span', { class: 'kbd' }, 'Ctrl+K'),
       h('button', { class: 'icon', 'aria-label': 'Close panel', onClick: () => this.toggle() }, '\u00d7'));
     this.el.replaceChildren(head, nav, body);
@@ -64,32 +79,213 @@ export class Panel {
       class: 'btn', disabled: !canBookmark,
       onClick: async () => { const t = title.value.trim() || (await titleFor(here)); this.store.update((st) => addBookmark(st, here, t)); },
     }, 'Save');
-    const wrap = h('div', { style: 'display:flex;flex-direction:column;gap:10px' },
-      h('div', { class: 'row' }, title, save));
+    const wrap = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, h('div', { class: 'row' }, title, save));
     if (!canBookmark) wrap.append(h('div', { class: 'muted' }, 'Open a trade search to save it.'));
-    for (const f of s.folders) {
-      const items = s.bookmarks.filter((b) => b.folderId === f.id);
-      wrap.append(h('h2', {},
-        h('button', { class: 'fbtn', 'aria-label': `Change icon of ${f.name}`, 'aria-expanded': this.pickerFor === f.id ? 'true' : 'false',
-          onClick: () => { this.pickerFor = this.pickerFor === f.id ? null : f.id; this.render(); } },
-          f.icon ? this.iconImg(f.icon) : null, f.name),
-        f.id !== DEFAULT_FOLDER ? h('button', { class: 'icon', 'aria-label': `Delete folder ${f.name}`, onClick: () => this.store.update((st) => removeFolder(st, f.id)) }, '\u00d7') : null));
-      if (this.pickerFor === f.id) wrap.append(this.iconPicker(f.id, f.icon));
-      if (!items.length) wrap.append(h('div', { class: 'muted' }, 'Empty'));
-      for (const b of items) {
-        const active = canonicalUrl(b.url) === canonicalUrl(here);
-        const move = h('select', { 'aria-label': `Move ${b.title}`, onChange: (e: Event) => this.store.update((st) => moveBookmark(st, b.id, (e.target as HTMLSelectElement).value)) },
-          ...s.folders.map((o) => h('option', { value: o.id, selected: o.id === b.folderId }, o.name)));
-        wrap.append(h('div', { class: 'item' },
-          h('a', { href: b.url, title: b.title, 'aria-current': active ? 'page' : undefined }, b.title),
-          s.folders.length > 1 ? move : null,
-          h('button', { class: 'icon', 'aria-label': `Delete ${b.title}`, onClick: () => this.store.update((st) => removeBookmark(st, b.id)) }, '\u00d7')));
-      }
-    }
+
+    // Searches that are not in a folder sit at the top level as plain rows.
+    const rootItems = s.bookmarks.filter((b) => b.folderId === DEFAULT_FOLDER);
+    const root = h('div', { class: 'list' }, ...rootItems.map((b) => this.searchRow(b, here, canBookmark)));
+    this.dropOnList(root, DEFAULT_FOLDER);
+    if (!rootItems.length) root.append(h('div', { class: 'hint' }, 'Saved searches appear here. Drag them into a folder.'));
+    wrap.append(root);
+
+    for (const f of s.folders.filter((x) => x.id !== DEFAULT_FOLDER)) wrap.append(this.folderBlock(f, here, canBookmark));
+
     const folderName = h('input', { type: 'text', placeholder: 'New folder', 'aria-label': 'New folder name' });
     wrap.append(h('div', { class: 'row' }, folderName,
-      h('button', { class: 'btn', onClick: () => this.store.update((st) => addFolder(st, folderName.value)) }, 'Add')));
+      h('button', { class: 'btn', onClick: () => this.store.update((st) => addFolder(st, folderName.value)) }, 'Add folder')));
     return wrap;
+  }
+
+  // ---- folders -----------------------------------------------------------------------------------------------
+
+  private folderBlock(f: Folder, here: string, canBookmark: boolean): HTMLElement {
+    const s = this.store.state;
+    const items = s.bookmarks.filter((b) => b.folderId === f.id);
+    const open = !f.collapsed;
+    const label = this.editing === f.id
+      ? this.renameInput(f.name, (v) => this.store.update((st) => renameFolder(st, f.id, v)))
+      : h('span', { class: 'fname' }, f.name);
+    const header = h('div', { class: 'fhead', draggable: this.editing !== f.id },
+      h('button', {
+        class: 'ftoggle', 'aria-expanded': open ? 'true' : 'false', 'aria-label': `${open ? 'Collapse' : 'Expand'} folder ${f.name}`,
+        onClick: () => this.store.update((st) => setFolderCollapsed(st, f.id, open)),
+      }, h('span', { class: open ? 'chev open' : 'chev', 'aria-hidden': 'true' }, '\u203a')),
+      f.icon ? this.iconImg(f.icon) : folderGlyph(),
+      label,
+      h('span', { class: 'count' }, String(items.length)),
+      this.kebab(f.id, `Options for folder ${f.name}`, [
+        { label: 'Rename', run: () => { this.editing = f.id; } },
+        { label: 'Change icon', run: () => { this.pickerFor = f.id; } },
+        { label: 'Move up', run: () => this.store.update((st) => shiftFolder(st, f.id, -1)) },
+        { label: 'Move down', run: () => this.store.update((st) => shiftFolder(st, f.id, 1)) },
+        { label: 'Delete folder', danger: true, note: 'Searches inside move out', run: () => this.store.update((st) => removeFolder(st, f.id)) },
+      ]));
+    this.dragSource(header, 'folder', f.id);
+    this.dropOnFolderHeader(header, f.id);
+    const block = h('div', { class: 'folder' }, header);
+    if (this.pickerFor === f.id) block.append(this.iconPicker(f.id, f.icon));
+    if (open) {
+      const list = h('div', { class: 'list nested' }, ...items.map((b) => this.searchRow(b, here, canBookmark)));
+      if (!items.length) list.append(h('div', { class: 'hint' }, 'Empty. Drag searches here.'));
+      this.dropOnList(list, f.id);
+      block.append(list);
+    }
+    return block;
+  }
+
+  // ---- saved searches ------------------------------------------------------------------------------------------
+
+  private searchRow(b: Bookmark, here: string, canBookmark: boolean): HTMLElement {
+    const s = this.store.state;
+    const active = canonicalUrl(b.url) === canonicalUrl(here);
+    const label = this.editing === b.id
+      ? this.renameInput(b.title, (v) => this.store.update((st) => ({ ...st, bookmarks: st.bookmarks.map((x) => (x.id === b.id && v.trim() ? { ...x, title: v.trim() } : x)) })))
+      : h('a', { class: 'stitle', href: b.url, title: b.title, draggable: false, 'aria-current': active ? 'page' : undefined }, b.title);
+    const moves = [
+      ...(b.folderId !== DEFAULT_FOLDER ? [{ id: DEFAULT_FOLDER, name: 'No folder' }] : []),
+      ...s.folders.filter((f) => f.id !== DEFAULT_FOLDER && f.id !== b.folderId).map((f) => ({ id: f.id, name: f.name })),
+    ];
+    const row = h('div', { class: 'srow', draggable: this.editing !== b.id, 'data-id': b.id },
+      h('span', { class: 'grip', 'aria-hidden': 'true', title: 'Drag to reorder' }, '\u22ee\u22ee'),
+      label,
+      this.kebab(b.id, `Options for ${b.title}`, [
+        { label: 'Update to current search', disabled: !canBookmark || canonicalUrl(b.url) === canonicalUrl(here),
+          run: async () => { const t = await titleFor(here); this.store.update((st) => updateBookmarkUrl(st, b.id, here, needsBetterTitle(b.title) ? t : undefined)); } },
+        { label: 'Rename', run: () => { this.editing = b.id; } },
+        { label: 'Move up', run: () => this.store.update((st) => shiftBookmark(st, b.id, -1)) },
+        { label: 'Move down', run: () => this.store.update((st) => shiftBookmark(st, b.id, 1)) },
+        ...(moves.length ? [{ heading: 'Move to folder' } as MenuItem] : []),
+        ...moves.map((m): MenuItem => ({ label: m.name, indent: true, run: () => this.store.update((st) => reorderBookmark(st, b.id, m.id, null)) })),
+        { label: 'Delete', danger: true, run: () => this.store.update((st) => removeBookmark(st, b.id)) },
+      ]));
+    this.dragSource(row, 'bookmark', b.id);
+    this.dropOnRow(row, b);
+    return row;
+  }
+
+  private renameInput(value: string, commit: (v: string) => void): HTMLInputElement {
+    const input = h('input', { class: 'rename', type: 'text', value, 'aria-label': 'New name' });
+    let done = false;
+    const finish = (save: boolean) => { if (done) return; done = true; this.editing = null; if (save) commit(input.value); else this.render(); };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { e.stopPropagation(); finish(false); }
+    });
+    input.addEventListener('blur', () => { if (input.isConnected) finish(true); }); // ignore the blur caused by a re-render
+    queueMicrotask(() => { input.focus(); input.select(); });
+    return input;
+  }
+
+  // ---- three-dot menu ------------------------------------------------------------------------------------------
+
+  private kebab(id: string, label: string, items: MenuItem[]): HTMLElement {
+    const open = this.menuFor === id;
+    const button = h('button', {
+      class: 'icon kebab', 'aria-label': label, 'aria-haspopup': 'menu', 'aria-expanded': open ? 'true' : 'false',
+      onClick: () => { this.menuFor = open ? null : id; this.render(); },
+    }, '\u22ef');
+    const wrap = h('span', { class: 'kwrap' }, button);
+    if (!open) return wrap;
+    const menu = h('div', { class: 'menu', role: 'menu' }, ...items.map((it) => {
+      if ('heading' in it) return h('div', { class: 'mhead' }, it.heading);
+      return h('button', {
+        role: 'menuitem', class: `mitem${it.danger ? ' danger' : ''}${it.indent ? ' indent' : ''}`, disabled: it.disabled,
+        onClick: () => { this.menuFor = null; void Promise.resolve(it.run()).then(() => this.render()); },
+      }, it.label, it.note ? h('small', {}, it.note) : null);
+    }));
+    wrap.append(menu);
+    queueMicrotask(() => menu.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus());
+    return wrap;
+  }
+
+  // ---- drag and drop -------------------------------------------------------------------------------------------
+
+  private dragSource(el: HTMLElement, kind: 'bookmark' | 'folder', id: string): void {
+    el.addEventListener('dragstart', (e) => {
+      e.stopPropagation();
+      this.dragging = { kind, id };
+      e.dataTransfer?.setData('text/plain', id);
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+      el.classList.add('dragging');
+    });
+    el.addEventListener('dragend', () => { this.dragging = null; this.clearDropMarks(); el.classList.remove('dragging'); });
+  }
+
+  private clearDropMarks(): void {
+    this.el.querySelectorAll('.drop-before, .drop-after, .drop-into').forEach((n) => n.classList.remove('drop-before', 'drop-after', 'drop-into'));
+  }
+
+  private after(e: DragEvent, el: HTMLElement): boolean {
+    const r = el.getBoundingClientRect();
+    return e.clientY > r.top + r.height / 2;
+  }
+
+  /** Dropping on a search row places the dragged search before or after it, in that row's folder. */
+  private dropOnRow(row: HTMLElement, target: Bookmark): void {
+    row.addEventListener('dragover', (e) => {
+      if (this.dragging?.kind !== 'bookmark') return;
+      e.preventDefault(); e.stopPropagation();
+      this.clearDropMarks();
+      row.classList.add(this.after(e, row) ? 'drop-after' : 'drop-before');
+    });
+    row.addEventListener('drop', (e) => {
+      if (this.dragging?.kind !== 'bookmark') return;
+      e.preventDefault(); e.stopPropagation();
+      const dragged = this.dragging.id;
+      const after = this.after(e, row);
+      this.clearDropMarks();
+      this.dragging = null;
+      this.store.update((st) => {
+        const sibs = st.bookmarks.filter((b) => b.folderId === target.folderId && b.id !== dragged);
+        const i = sibs.findIndex((b) => b.id === target.id);
+        const before = after ? (sibs[i + 1]?.id ?? null) : target.id;
+        return reorderBookmark(st, dragged, target.folderId, before);
+      });
+    });
+  }
+
+  /** Dropping on empty space in a list moves the search to the end of that folder. */
+  private dropOnList(list: HTMLElement, folderId: string): void {
+    list.addEventListener('dragover', (e) => {
+      if (this.dragging?.kind !== 'bookmark') return;
+      e.preventDefault();
+      this.clearDropMarks();
+      list.classList.add('drop-into');
+    });
+    list.addEventListener('drop', (e) => {
+      if (this.dragging?.kind !== 'bookmark') return;
+      e.preventDefault();
+      const dragged = this.dragging.id;
+      this.clearDropMarks();
+      this.dragging = null;
+      this.store.update((st) => reorderBookmark(st, dragged, folderId, null));
+    });
+  }
+
+  /** A search dropped on a folder goes into it; a folder dropped on a folder is placed before or after it. */
+  private dropOnFolderHeader(header: HTMLElement, folderId: string): void {
+    header.addEventListener('dragover', (e) => {
+      if (!this.dragging) return;
+      e.preventDefault(); e.stopPropagation();
+      this.clearDropMarks();
+      if (this.dragging.kind === 'bookmark') header.classList.add('drop-into');
+      else header.classList.add(this.after(e, header) ? 'drop-after' : 'drop-before');
+    });
+    header.addEventListener('drop', (e) => {
+      if (!this.dragging) return;
+      e.preventDefault(); e.stopPropagation();
+      const { kind, id } = this.dragging;
+      const after = this.after(e, header);
+      this.clearDropMarks();
+      this.dragging = null;
+      if (kind === 'bookmark') this.store.update((st) => reorderBookmark(st, id, folderId, null));
+      else this.store.update((st) => {
+        const named = st.folders.filter((f) => f.id !== DEFAULT_FOLDER && f.id !== id);
+        const i = named.findIndex((f) => f.id === folderId);
+        return reorderFolder(st, id, after ? (named[i + 1]?.id ?? null) : folderId);
+      });
+    });
   }
 
   /** Re-render when a live search changes state, but only if the Live tab is showing. */

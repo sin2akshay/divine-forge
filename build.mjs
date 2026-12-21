@@ -19,7 +19,7 @@ const base = {
   icons: { 16: 'icon-16.png', 48: 'icon-48.png', 128: 'icon-128.png' },
   web_accessible_resources: [
     {
-      resources: ['folder-icons/*'],
+      resources: ['folder-icons/*', 'icon-48.png'],
       matches: ['https://www.pathofexile.com/*', 'https://pathofexile2.com/*', 'https://www.pathofexile2.com/*'],
     },
   ],

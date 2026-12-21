@@ -12,9 +12,9 @@
 
 A browser extension for the Path of Exile 2 trade sites: the new `pathofexile2.com/trade` and the older `pathofexile.com/trade2`, plus basic PoE 1 support. Builds for **Chrome and Firefox** from one codebase.
 
-## Features (v0.5.0)
+## Features (v0.6.0)
 
-- **Docked side panel** that resizes the page instead of covering it. Bookmarks with folders, search history, live searches, settings. Stash tab look. Searches are named after the item, category and key stats you searched for, even on the new site where the address holds the whole search.
+- **Docked side panel** that resizes the page instead of covering it. Bookmarks with collapsible folders, drag and drop ordering and a three-dot menu on every search (update to the current search, rename, move, delete), search history, live searches, settings. Stash tab look. Searches are named after the item, category and key stats you searched for, even on the new site where the address holds the whole search.
 - **Folder icons**: give each bookmark folder one of 35 Path of Exile 2 currency, item or ascendancy icons. Click the folder name to pick.
 - **Command palette** (`Ctrl+K` / `Cmd+K`): search bookmarks, history and actions from the keyboard.
 - **Paste an item to search**: press `Ctrl+K`, paste an item copied in game (`Ctrl+C` over it), and pick the result to search the same league for its base type (uniques by name). Base types come from [RePoE](https://github.com/repoe-fork/repoe) game data. Mod filters are not added yet.

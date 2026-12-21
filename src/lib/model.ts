@@ -16,6 +16,7 @@ export interface Folder {
   name: string;
   /** A key of ALL_ICONS in icons.ts; none means no icon. */
   icon?: string;
+  collapsed?: boolean;
 }
 export interface HistoryEntry {
   url: string;
@@ -86,6 +87,71 @@ export function moveBookmark(s: State, id: string, folderId: string): State {
 export function setFolderIcon(s: State, id: string, icon: string | undefined): State {
   if (icon !== undefined && !isFolderIcon(icon)) return s;
   return { ...s, folders: s.folders.map((f) => (f.id === id ? { ...f, icon } : f)) };
+}
+
+/**
+ * Moves a bookmark into `folderId`, placed before `beforeId`, or last in that folder when beforeId is null.
+ * Display order inside a folder is the order of the bookmarks array.
+ */
+export function reorderBookmark(s: State, id: string, folderId: string, beforeId: string | null): State {
+  const item = s.bookmarks.find((b) => b.id === id);
+  if (!item || !s.folders.some((f) => f.id === folderId) || beforeId === id) return s;
+  const moved: Bookmark = { ...item, folderId };
+  const rest = s.bookmarks.filter((b) => b.id !== id);
+  let at = beforeId ? rest.findIndex((b) => b.id === beforeId) : -1;
+  if (at < 0) {
+    // Last in the folder: right after its current last item, or at the end of the list.
+    let last = -1;
+    rest.forEach((b, i) => { if (b.folderId === folderId) last = i; });
+    at = last + 1 || rest.length;
+  }
+  rest.splice(at, 0, moved);
+  return { ...s, bookmarks: rest };
+}
+
+/** Moves a bookmark one place up (-1) or down (1) among the bookmarks of its own folder. */
+export function shiftBookmark(s: State, id: string, delta: -1 | 1): State {
+  const item = s.bookmarks.find((b) => b.id === id);
+  if (!item) return s;
+  const sibs = s.bookmarks.filter((b) => b.folderId === item.folderId);
+  const i = sibs.findIndex((b) => b.id === id);
+  const j = i + delta;
+  if (j < 0 || j >= sibs.length) return s;
+  return reorderBookmark(s, id, item.folderId, delta < 0 ? sibs[j]!.id : (sibs[j + 1]?.id ?? null));
+}
+
+/** Moves a folder before `beforeId` (or last). The default folder is the root list and never moves. */
+export function reorderFolder(s: State, id: string, beforeId: string | null): State {
+  if (id === DEFAULT_FOLDER || beforeId === DEFAULT_FOLDER || beforeId === id) return s;
+  const folder = s.folders.find((f) => f.id === id);
+  if (!folder) return s;
+  const rest = s.folders.filter((f) => f.id !== id);
+  const at = beforeId ? rest.findIndex((f) => f.id === beforeId) : -1;
+  rest.splice(at < 0 ? rest.length : at, 0, folder);
+  return { ...s, folders: rest };
+}
+
+export function shiftFolder(s: State, id: string, delta: -1 | 1): State {
+  const named = s.folders.filter((f) => f.id !== DEFAULT_FOLDER);
+  const i = named.findIndex((f) => f.id === id);
+  const j = i + delta;
+  if (i < 0 || j < 0 || j >= named.length) return s;
+  return reorderFolder(s, id, delta < 0 ? named[j]!.id : (named[j + 1]?.id ?? null));
+}
+
+/** Points a saved search at a new address, optionally renaming it. */
+export function updateBookmarkUrl(s: State, id: string, url: string, title?: string): State {
+  return { ...s, bookmarks: s.bookmarks.map((b) => (b.id === id ? { ...b, url, title: title?.trim() || b.title } : b)) };
+}
+
+export function renameFolder(s: State, id: string, name: string): State {
+  const n = name.trim();
+  if (!n || id === DEFAULT_FOLDER) return s;
+  return { ...s, folders: s.folders.map((f) => (f.id === id ? { ...f, name: n } : f)) };
+}
+
+export function setFolderCollapsed(s: State, id: string, collapsed: boolean): State {
+  return { ...s, folders: s.folders.map((f) => (f.id === id ? { ...f, collapsed } : f)) };
 }
 
 export function addFolder(s: State, name: string): State {
