@@ -360,7 +360,7 @@ export class Panel {
     for (const r of running) {
       const b = s.bookmarks.find((x) => x.id === r.id);
       if (!b) continue;
-      const label = r.status === 'live' ? 'Live' : r.status === 'connecting' ? 'Connecting' : r.status === 'error' ? 'Reconnecting' : 'Reconnecting';
+      const label = r.status === 'live' ? 'Live' : r.status === 'connecting' ? 'Connecting' : r.status === 'error' ? 'Reconnecting' : 'Disconnected';
       const sound = h('select', { 'aria-label': `Alert sound for ${b.title}`, onChange: (e: Event) => {
         const v = (e.target as HTMLSelectElement).value;
         this.store.update((x) => setBookmarkSound(x, b.id, v));

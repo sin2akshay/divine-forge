@@ -6,9 +6,9 @@ export interface Price {
   currency: string;
 }
 
-/** Reads "~price 3 Divine Orb", "40 Exalted Orb" and similar text from a result row. */
+/** Reads "Asking Price: 1×Orb of Augmentation" (the site's markup), "40 Exalted Orb" and similar text from a result row. */
 export function parsePrice(text: string): Price | null {
-  const m = text.replace(/\s+/g, ' ').match(/(\d+(?:[.,]\d+)?)\s*(?:x\s*)?([A-Za-z][A-Za-z' ]{1,40}?)\s*$/);
+  const m = text.replace(/\s+/g, ' ').match(/(\d+(?:[.,]\d+)?)\s*(?:[x\u00d7]\s*)?([A-Za-z][A-Za-z' -]{1,40}?)\s*$/);
   if (!m || !m[1] || !m[2]) return null;
   const amount = Number(m[1].replace(',', '.'));
   if (!Number.isFinite(amount) || amount <= 0) return null;

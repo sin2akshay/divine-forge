@@ -1,3 +1,4 @@
+import { encodeSearchState } from './query';
 /**
  * Reads the text the game copies with Ctrl+C on an item and finds its base type, using the base list
  * generated from RePoE (src/data/bases.json, see scripts/build-gamedata.mjs).
@@ -60,8 +61,11 @@ export function searchQueryFor(item: ParsedItem): Obj {
   return { query, sort: { price: 'asc' } };
 }
 
-/** Same page, new search: keeps the origin, trade root and league of `here`. */
-export function searchUrlFor(item: ParsedItem, here: { href: string }): string | null {
+/**
+ * Same page, new search: keeps the origin, trade root and league of `here`. The new site takes the whole query encoded
+ * in the path; the older one takes it in ?q=.
+ */
+export async function searchUrlFor(item: ParsedItem, here: { href: string }): Promise<string | null> {
   let u: URL;
   try { u = new URL(here.href); } catch { return null; }
   const parts = u.pathname.split('/').filter(Boolean);
@@ -70,5 +74,8 @@ export function searchUrlFor(item: ParsedItem, here: { href: string }): string |
   const root = parts.slice(0, at + 1);
   if (parts[at + 1] === 'poe2' && parts[at + 2]) root.push('poe2', parts[at + 2] as string);
   else root.push(parts[at + 1] as string);
-  return `${u.origin}/${root.join('/')}?q=${encodeURIComponent(JSON.stringify(searchQueryFor(item)))}`;
+  const base = `${u.origin}/${root.join('/')}`;
+  const search = searchQueryFor(item);
+  if (u.hostname.replace(/^www\./, '') === 'pathofexile2.com') return `${base}/${await encodeSearchState(search.query)}`;
+  return `${base}?q=${encodeURIComponent(JSON.stringify(search))}`;
 }

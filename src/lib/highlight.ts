@@ -13,7 +13,7 @@ export function statNeedle(title: string): RegExp | null {
   const template = hasToken ? rest.join(' ') : squished;
   if (!template) return null;
   const escaped = template.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const pattern = escaped.replace(/#/g, '[+\\-]?\\d+(?:\\.\\d+)?').replace(/\s+/g, '\\s+');
+  const pattern = escaped.replace(/#/g, '[+\\-]?\\d+(?:\\.\\d+)?').replace(/\s*↵\s*/g, '\\s*').replace(/\s+/g, '\\s+');
   return new RegExp(`^\\s*${pattern}\\s*$`, 'i');
 }
 

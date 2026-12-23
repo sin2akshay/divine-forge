@@ -49,3 +49,12 @@ export function canonicalUrl(raw: string): string {
   const u = new URL(raw);
   return `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
 }
+
+/**
+ * API root of the site a search lives on. The new site (pathofexile2.com) serves PoE 2 under /api/trade, the older one
+ * (pathofexile.com/trade2) under /api/trade2: both match the first segment of the page address.
+ */
+export function apiBase(raw: string): string {
+  const u = new URL(raw);
+  return `${u.origin}/api/${u.pathname.split('/').filter(Boolean)[0]}`;
+}

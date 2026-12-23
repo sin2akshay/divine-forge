@@ -34,7 +34,7 @@ A browser extension for the Path of Exile 2 trade sites: the new `pathofexile2.c
 
 ## Not yet verified
 
-The extension is built and unit tested, but **not yet run in a real browser on the live trade site**. Price rows use selectors from the original Better Trading. The live search addresses (`src/lib/live.ts`) follow the site's API shape but are undocumented, so live search on `pathofexile2.com` especially needs a real test. That includes the step that turns an encoded search into a stored one. The paste-an-item search URL (`?q=` with a type query) is untested on the live site. The tier picker and its selectors come from TierFill, which targets the live site. Please report anything that looks off.
+Price rows, mod highlighting, live search and paste-to-search were checked on 23 December 2026 against the scripts `pathofexile2.com` sends to the browser, and are covered by unit tests. They have **not been run end to end on a signed-in search page**, so please report anything that looks off. The older `pathofexile.com/trade2` address has not been checked.
 
 ## Develop
 

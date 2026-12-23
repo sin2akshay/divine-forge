@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { describeFetch, liveTarget, parseLiveMessage } from '../src/lib/live';
+import { describeFetch, liveTarget, parseLiveMessage, reconnectDelay } from '../src/lib/live';
 import { statNeedle, matchesAny } from '../src/lib/highlight';
 import { LiveManager } from '../src/content/live';
 
@@ -11,8 +11,9 @@ describe('live urls and messages', () => {
       socketUrl: 'wss://www.pathofexile.com/api/trade2/live/poe2/Standard/abc123',
       fetchBase: 'https://www.pathofexile.com/api/trade2/fetch/',
       searchId: 'abc123',
+      realmQuery: '&realm=poe2',
     });
-    expect(liveTarget('https://pathofexile2.com/trade/search/poe2/Standard/zzz')?.socketUrl).toBe('wss://pathofexile2.com/api/trade2/live/poe2/Standard/zzz');
+    expect(liveTarget('https://pathofexile2.com/trade/search/poe2/Standard/zzz')?.socketUrl).toBe('wss://pathofexile2.com/api/trade/live/poe2/Standard/zzz');
     expect(liveTarget('https://www.pathofexile.com/trade/search/Standard/p1')?.socketUrl).toBe('wss://www.pathofexile.com/api/trade/live/Standard/p1');
   });
   it('rejects searches without an id and exchanges', () => {
@@ -20,10 +21,11 @@ describe('live urls and messages', () => {
     expect(liveTarget('https://www.pathofexile.com/trade2/exchange/poe2/Standard/x')).toBeNull();
   });
   it('parses live messages', () => {
-    expect(parseLiveMessage('{"new":["a","b"]}')).toEqual(['a', 'b']);
-    expect(parseLiveMessage('{"auth":true}')).toEqual([]);
-    expect(parseLiveMessage('nope')).toEqual([]);
-    expect(parseLiveMessage(5)).toEqual([]);
+    expect(parseLiveMessage('{"count":3,"result":"tok"}')).toEqual({ ids: ['tok'], count: 3 });
+    expect(parseLiveMessage('{"new":["a","b"]}')).toEqual({ ids: ['a', 'b'], count: 2 });
+    expect(parseLiveMessage('{"auth":true}')).toBeNull();
+    expect(parseLiveMessage('nope')).toBeNull();
+    expect(parseLiveMessage(5)).toBeNull();
   });
   it('describes a fetched listing', () => {
     expect(describeFetch({ result: [{ item: { name: 'Gale Strike', typeLine: 'Longbow' }, listing: { price: { amount: 3, currency: 'divine' } } }] })).toBe('Gale Strike Longbow, 3 divine');
@@ -52,7 +54,7 @@ class FakeSocket {
   onopen: (() => void) | null = null;
   onmessage: ((e: { data: string }) => void) | null = null;
   onerror: (() => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((e?: { code: number }) => void) | null = null;
   closed = false;
   constructor(public url: string) { FakeSocket.all.push(this); }
   close() { this.closed = true; }
@@ -101,7 +103,7 @@ describe('LiveManager', () => {
       resolveSearchId: async () => 'short99',
     });
     expect(await m2.start('e', encoded)).toBe('started');
-    expect(FakeSocket.all.at(-1)!.url).toBe('wss://pathofexile2.com/api/trade2/live/poe2/Standard/short99');
+    expect(FakeSocket.all.at(-1)!.url).toBe('wss://pathofexile2.com/api/trade/live/poe2/Standard/short99');
     const m3 = new LiveManager({ WebSocketCtor: FakeSocket as unknown as typeof WebSocket, fetchJson: async () => ({}), onAlert: () => {}, onChange: () => {}, resolveSearchId: async () => null });
     expect(await m3.start('f', encoded)).toBe('failed');
     expect(m3.get('f')).toBeNull();
@@ -119,5 +121,24 @@ describe('LiveManager', () => {
     expect(m.get('a')).toBeNull();
     FakeSocket.all[1]!.onclose?.();
     expect(timers).toHaveLength(0);
+  });
+  it('fetches the result token the new site sends, and counts its listings', async () => {
+    FakeSocket.all = [];
+    const asked: string[] = [];
+    const m = new LiveManager({
+      WebSocketCtor: FakeSocket as unknown as typeof WebSocket,
+      fetchJson: async (u) => { asked.push(u); return {}; },
+      onAlert: () => {}, onChange: () => {}, setTimer: () => 1, clearTimer: () => {},
+    });
+    await m.start('a', 'https://pathofexile2.com/trade/search/poe2/Standard/abc');
+    FakeSocket.all[0]!.onmessage!({ data: '{"auth":true}' });
+    FakeSocket.all[0]!.onmessage!({ data: '{"count":2,"result":"tok"}' });
+    await vi.waitFor(() => expect(asked).toEqual(['https://pathofexile2.com/api/trade/fetch/tok?query=abc&realm=poe2']));
+    expect(m.get('a')!.hits).toBe(2);
+  });
+  it('stops reconnecting when rate limited or after five tries', () => {
+    expect(reconnectDelay(1013, 0)).toBeNull();
+    expect(reconnectDelay(1012, 0)).toBe(30);
+    expect([0, 1, 2, 3, 4, 5].map((n) => reconnectDelay(1006, n))).toEqual([10, 15, 20, 25, 30, null]);
   });
 });

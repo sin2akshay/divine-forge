@@ -6,7 +6,9 @@ import { matchesAny, statNeedle } from '../lib/highlight';
  * Selectors follow the live PoE 2 page (see src/vendor/tierfill notes): stat rows are `.filter.full-span`
  * inside the group that holds the "+ Add Stat Filter" box; result mods are `.item-mod--*`.
  */
-const MOD_SELECTOR = '.item-mod--explicit, .item-mod--desecrated, .item-mod--fractured, .item-mod--implicit, .explicitMod, .implicitMod';
+const MOD_SELECTOR = '.item-mod, .explicitMod, .implicitMod';
+/** A mod line also carries tier labels and affix names; this is the mod text alone. */
+const TEXT_SELECTOR = ':scope > .lc:not(.l):not(.r)';
 const ROW_SELECTOR = '.results .row, .resultset .row';
 const CLASS = 'df-hit';
 const STYLE = `.${CLASS}{background:rgba(217,164,65,.28);border-radius:2px;box-shadow:inset 3px 0 0 #d9a441}`;
@@ -37,7 +39,7 @@ export function startHighlight(store: Store): void {
     const needles = on ? searchedNeedles() : [];
     document.querySelectorAll(`${ROW_SELECTOR}`).forEach((row) =>
       row.querySelectorAll(MOD_SELECTOR).forEach((mod) => {
-        const hit = needles.length > 0 && matchesAny(needles, mod.textContent ?? '');
+        const hit = needles.length > 0 && matchesAny(needles, (mod.querySelector(TEXT_SELECTOR) ?? mod).textContent ?? '');
         if (hit !== mod.classList.contains(CLASS)) mod.classList.toggle(CLASS, hit);
       }));
   };

@@ -12,6 +12,13 @@ function base64UrlToBytes(s: string): Uint8Array {
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
 
+/** The reverse of decodeSearchId, the way the new site builds its own addresses from a query. */
+export async function encodeSearchState(query: unknown): Promise<string> {
+  const stream = new Blob([JSON.stringify(query)]).stream().pipeThrough(new CompressionStream('gzip'));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+}
+
 /** Returns the decoded JSON, or null if the id is not an encoded search. */
 export async function decodeSearchId(id: string): Promise<unknown | null> {
   if (!isEncodedSearchId(id)) return null;

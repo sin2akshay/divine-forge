@@ -131,3 +131,14 @@ describe('archiving', () => {
     expect(m.setFolderArchived(m.setFolderArchived(st, fid, true), fid, false).folders[1]!.archived).toBeUndefined();
   });
 });
+
+describe('markup of the live site', () => {
+  it('reads a price written with a multiplication sign, and a tagged multi-line stat', async () => {
+    const { parsePrice } = await import('../src/lib/price');
+    const { statNeedle, matchesAny } = await import('../src/lib/highlight');
+    expect(parsePrice('Asking Price: 1\u00d7Orb of Augmentation')).toEqual({ amount: 1, currency: 'Orb of Augmentation' });
+    expect(parsePrice('Exact Price: 2.5\u00d7Divine Orb')).toEqual({ amount: 2.5, currency: 'Divine Orb' });
+    expect(matchesAny([statNeedle('explicit #% to Cold Resistance')!], '+36% to Cold Resistance')).toBe(true);
+    expect(matchesAny([statNeedle('explicit Adds # to # Fire Damage \u21b5 Burns')!], 'Adds 1 to 2 Fire DamageBurns')).toBe(true);
+  });
+});

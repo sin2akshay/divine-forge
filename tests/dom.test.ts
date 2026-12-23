@@ -38,9 +38,9 @@ describe('content script pieces', () => {
         <div class="filter full-span"><div class="filter-title">explicit Adds # to # Physical Damage to Attacks</div></div>
         <div class="filter full-span disabled"><div class="filter-title">explicit +#% to Fire Resistance</div></div></div>
       <div class="results"><div class="row">
-        <div class="item-mod--explicit" id="a">Adds 12 to 30 Physical Damage to Attacks</div>
-        <div class="item-mod--explicit" id="b">+30% to Fire Resistance</div>
-        <div class="item-mod--explicit" id="c">+5 to Strength</div></div></div>`;
+        <div class="item-mod item-mod--explicit" id="a"><span class="lc s" data-field="stat.explicit.stat_1"><span>Adds 12 to 30 Physical Damage to Attacks</span></span><span class="lc l pr">P2 [8—12 to 24—30]</span><span class="lc r pr">Flaring</span></div>
+        <div class="item-mod item-mod--explicit" id="b"><span class="lc s" data-field="stat.explicit.stat_2"><span>+30% to Fire Resistance</span></span></div>
+        <div class="item-mod item-mod--explicit" id="c"><span class="lc s" data-field="stat.explicit.stat_3"><span>+5 to Strength</span></span></div></div></div>`;
     const store = new Store();
     await store.init();
     startHighlight(store);

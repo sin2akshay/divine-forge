@@ -1,3 +1,4 @@
+import { decodeSearchId } from '../src/lib/query';
 import { describe, expect, it } from 'vitest';
 import { baseCount, findBase, parseItemText, searchQueryFor, searchUrlFor } from '../src/lib/item-text';
 
@@ -27,11 +28,14 @@ describe('item text', () => {
     expect(parseItemText('hello world')).toBeNull();
     expect(parseItemText('Rarity: Rare\nNo Such Thing\nNot A Base\n')).toBeNull();
   });
-  it('builds a same-league search url', () => {
+  it('builds a same-league search url', async () => {
     const p = parseItemText(rare)!;
     expect(searchQueryFor(p)).toMatchObject({ query: { type: 'Crude Bow' } });
-    const u = searchUrlFor(p, { href: 'https://www.pathofexile.com/trade2/search/poe2/Standard/abc' })!;
-    expect(u.startsWith('https://www.pathofexile.com/trade2/search/poe2/Standard?q=')).toBe(true);
-    expect(searchUrlFor(p, { href: 'https://pathofexile2.com/trade/search/Standard' })!.startsWith('https://pathofexile2.com/trade/search/Standard?q=')).toBe(true);
+    const old = (await searchUrlFor(p, { href: 'https://www.pathofexile.com/trade2/search/poe2/Standard/abc' }))!;
+    expect(old.startsWith('https://www.pathofexile.com/trade2/search/poe2/Standard?q=')).toBe(true);
+    const url = (await searchUrlFor(p, { href: 'https://pathofexile2.com/trade/search/poe2/Standard' }))!;
+    const [prefix, state] = [url.slice(0, url.lastIndexOf('/')), url.slice(url.lastIndexOf('/') + 1)];
+    expect(prefix).toBe('https://pathofexile2.com/trade/search/poe2/Standard');
+    expect(await decodeSearchId(state)).toEqual(searchQueryFor(p).query);
   });
 });

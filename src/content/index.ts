@@ -13,18 +13,21 @@ import { addBookmark } from '../lib/model';
 import { titleFor } from './titles';
 import { decodeSearchId } from '../lib/query';
 import { h } from './dom';
-import { parseTradeUrl } from '../lib/url';
+import { apiBase, parseTradeUrl } from '../lib/url';
 
 /** Creates a stored search from an encoded one, the same way the trade site does, and returns its short id. */
+// The site's own scripts send this header with their API calls.
+const XHR = { 'X-Requested-With': 'XMLHttpRequest' };
+
 async function resolveSearchId(url: string): Promise<string | null> {
   const loc = parseTradeUrl(url);
   if (!loc?.id) return null;
   const payload = (await decodeSearchId(loc.id)) as Record<string, unknown> | null;
   if (!payload) return null;
   const body = 'query' in payload ? payload : { query: payload, sort: { price: 'asc' } };
-  const api = loc.game === 'poe2' ? `trade2/search/poe2` : 'trade/search';
-  const res = await fetch(`${new URL(url).origin}/api/${api}/${encodeURIComponent(loc.league)}`, {
-    method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  const realm = loc.game === 'poe2' ? 'poe2/' : '';
+  const res = await fetch(`${apiBase(url)}/search/${realm}${encodeURIComponent(loc.league)}`, {
+    method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', ...XHR }, body: JSON.stringify(body),
   });
   if (!res.ok) return null;
   const json = (await res.json()) as { id?: string };
@@ -38,7 +41,7 @@ async function main(): Promise<void> {
 
   const live = new LiveManager({
     WebSocketCtor: WebSocket,
-    fetchJson: async (url) => (await fetch(url, { credentials: 'include' })).json(),
+    fetchJson: async (url) => (await fetch(url, { credentials: 'include', headers: XHR })).json(),
     resolveSearchId,
     onChange: () => panel.refreshLive(),
     onAlert: ({ bookmarkId, text }) => {

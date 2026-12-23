@@ -52,9 +52,10 @@ export class CommandPalette {
   private entries(): PaletteEntry[] {
     const s = this.store.state;
     const go = (url: string) => () => { location.href = url; };
-    const url = this.pasted ? searchUrlFor(this.pasted, location) : null;
-    const pasteEntry: PaletteEntry[] = this.pasted && url
-      ? [{ kind: 'action', title: `${this.input.value}`, hint: `search ${this.pasted.base.itemClass}`, run: go(url) }]
+    const item = this.pasted;
+    const openPasted = () => { if (item) void searchUrlFor(item, location).then((url) => { if (url) location.href = url; }); };
+    const pasteEntry: PaletteEntry[] = item && /\/search\/./.test(location.pathname)
+      ? [{ kind: 'action', title: `${this.input.value}`, hint: `search ${item.base.itemClass}`, run: openPasted }]
       : [];
     return [
       ...pasteEntry,

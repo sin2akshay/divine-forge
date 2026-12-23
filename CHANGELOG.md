@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.3 (2026-12-23)
+
+Fixes found by reading the live site's own scripts (the search page itself needs a signed-in browser):
+
+- Price hints did not appear: the site writes prices as "1×Orb of Augmentation" and the extension only understood "1x".
+- Searched-mod highlighting missed lines that carry a tier label or affix name. Only the mod text is compared now.
+- Live search on `pathofexile2.com` used the wrong API address (`/api/trade2` instead of `/api/trade`), expected the wrong new-listing message, and reconnected much faster than the site does. It now stops after five tries or when the account is rate limited, and shows "Disconnected".
+- Paste an item to search did nothing useful on `pathofexile2.com`: the new site reads the search from the address, not from `?q=`.
+
 ## 0.7.2 (2026-12-21)
 
 - Saved search names now work like Better Trading: the item name or type from the search bar, otherwise the category with its rarity (for example "Ring (Rare)"). Stat filters are never used as a name any more. With none of these, the name box stays empty and Save asks you for a name. History entries are named the same way. The extension no longer downloads the trade site's stat list just to build names.

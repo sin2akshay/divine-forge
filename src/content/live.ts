@@ -1,6 +1,7 @@
-import { describeFetch, liveTarget, needsSearchId, parseLiveMessage } from '../lib/live';
+import { describeFetch, isLiveAuth, liveTarget, needsSearchId, parseLiveMessage, reconnectDelay, type LiveMessage } from '../lib/live';
 
-export type LiveStatus = 'connecting' | 'live' | 'error';
+/** 'stopped' means it gave up reconnecting. */
+export type LiveStatus = 'connecting' | 'live' | 'error' | 'stopped';
 
 export interface LiveEvent {
   bookmarkId: string;
@@ -37,7 +38,7 @@ const FETCH_GAP_MS = 1100; // the fetch endpoint is rate limited, so listings ar
 /** Runs several live searches at once from one tab. Each search is its own WebSocket. */
 export class LiveManager {
   private sessions = new Map<string, Session>();
-  private queue: Array<{ s: Session; ids: string[] }> = [];
+  private queue: Array<{ s: Session } & LiveMessage> = [];
   private draining = false;
 
   constructor(private deps: LiveDeps) {}
@@ -99,19 +100,21 @@ export class LiveManager {
     s.ws = ws;
     s.status = 'connecting';
     this.deps.onChange();
-    ws.onopen = () => { s.status = 'live'; s.attempts = 0; this.deps.onChange(); };
+    ws.onopen = () => { s.status = 'live'; this.deps.onChange(); };
     ws.onmessage = (ev) => {
-      const ids = parseLiveMessage(ev.data);
-      if (ids.length) { this.queue.push({ s, ids }); void this.drain(); }
+      if (isLiveAuth(ev.data)) { s.attempts = 0; return; }
+      const msg = parseLiveMessage(ev.data);
+      if (msg) { this.queue.push({ s, ...msg }); void this.drain(); }
     };
     ws.onerror = () => { s.status = 'error'; this.deps.onChange(); };
-    ws.onclose = () => {
+    ws.onclose = (ev) => {
       if (s.stopped) return;
-      s.status = 'error';
+      const wait = reconnectDelay(ev?.code, s.attempts);
+      s.status = wait === null ? 'stopped' : 'error';
       this.deps.onChange();
-      // Back off 2s, 4s, 8s ... up to 60s.
+      if (wait === null) return;
       s.attempts += 1;
-      s.retry = this.timer(() => this.connect(s), Math.min(60000, 1000 * 2 ** s.attempts));
+      s.retry = this.timer(() => this.connect(s), wait * 1000);
     };
   }
 
@@ -120,18 +123,18 @@ export class LiveManager {
     this.draining = true;
     try {
       for (let job = this.queue.shift(); job; job = this.queue.shift()) {
-        const { s, ids } = job;
+        const { s, ids, count } = job;
         if (s.stopped) continue;
-        s.hits += ids.length;
-        let text = `${ids.length} new item${ids.length > 1 ? 's' : ''}`;
+        s.hits += count;
+        let text = `${count} new item${count > 1 ? 's' : ''}`;
         try {
           const target = liveTarget(s.url, s.searchId)!;
-          const payload = await this.deps.fetchJson(`${target.fetchBase}${ids.slice(0, 10).join(',')}?query=${target.searchId}`);
+          const payload = await this.deps.fetchJson(`${target.fetchBase}${ids.slice(0, 10).join(',')}?query=${target.searchId}${target.realmQuery}`);
           text = describeFetch(payload) ?? text;
         } catch {
           /* still alert: knowing something listed matters more than its details */
         }
-        this.deps.onAlert({ bookmarkId: s.id, text, count: ids.length });
+        this.deps.onAlert({ bookmarkId: s.id, text, count });
         this.deps.onChange();
         await new Promise((r) => this.timer(() => r(null), FETCH_GAP_MS));
       }
