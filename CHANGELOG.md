@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.4 (2026-12-24)
+
+Game data for Path of Exile 2 patch 1.0.1:
+
+- Tier picker: new ranges for the raised fire, cold, lightning and chaos damage tiers on rings and the spell damage tiers on amulets.
+- Paste an item to search: knows the new base types, including the Enriched Crimson and Enriched Bloodstone Amulets.
+
 ## 0.7.3 (2026-12-23)
 
 Fixes found by reading the live site's own scripts (the search page itself needs a signed-in browser):

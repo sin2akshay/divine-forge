@@ -1,6 +1,7 @@
 /*
  * Vendored from TierFill (https://github.com/Sknoww/tierfill), MIT, Copyright (c) 2026 Sknoww.
  * Changes: data and CSS are bundled instead of fetched; startup is exported as startTierFill().
+ * The data snapshot's ring and amulet damage tiers are updated for patch 1.0.1.
  *
  * Content app — tier picker (per-row inline form factor).
  *
