@@ -4,6 +4,8 @@ Thanks for helping. Divine Forge is a small TypeScript project with no framework
 
 ## Set up
 
+You need Node.js 22.22.2 or newer on the 22 line, 24.15 or newer on the 24 line, or 26+.
+
 ```
 npm install
 npm run dev        # rebuilds dist/chrome and dist/firefox on change
